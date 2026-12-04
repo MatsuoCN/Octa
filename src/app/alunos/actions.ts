@@ -3,8 +3,9 @@
 /**
  * Ações do cadastro rápido (ALUNOS-03). Rodam no servidor; a janela chama direto.
  *
- * TODO(FUT-03): conferir o usuário logado e o perfil antes de gravar.
- * Server Actions podem ser chamadas por POST direto, sem passar pela tela.
+ * Server Actions podem ser chamadas por POST direto, sem passar pela tela; por isso cada uma
+ * confere de novo se o perfil pode cadastrar aluno (BASE-06).
+ * TODO(FUT-03): trocar o perfil da sessão de mentira pelo do login de verdade.
  */
 import { revalidatePath } from "next/cache";
 import {
@@ -16,6 +17,8 @@ import {
   marcarAulaExperimental,
   vincularAlunoAEscolaAtual,
 } from "@/lib/api";
+import { pode } from "@/lib/permissoes";
+import { buscarPerfilAtual } from "@/lib/usuarioAtual";
 import { montarNovoAluno, temErros, validarCadastro, type CamposCadastro, type ErrosCadastro } from "@/lib/cadastroAluno";
 
 export interface AlunoResumo {
@@ -38,6 +41,12 @@ function mensagemDeErro(erro: unknown): string {
   return "Não foi possível salvar agora. Tente de novo.";
 }
 
+const SEM_PERMISSAO = "Seu perfil não pode cadastrar alunos.";
+
+async function podeCadastrar(): Promise<boolean> {
+  return pode(await buscarPerfilAtual(), "cadastrar_aluno");
+}
+
 /** Atualiza a lista de alunos para quem estiver com ela aberta. */
 function atualizarListaDeAlunos() {
   revalidatePath("/alunos");
@@ -50,6 +59,7 @@ async function nomesDasOutrasEscolas(escolaIds: string[], escolaAtualId: string)
 }
 
 export async function cadastrarAluno(campos: CamposCadastro): Promise<ResultadoCadastro> {
+  if (!(await podeCadastrar())) return { tipo: "erro", mensagem: SEM_PERMISSAO };
   const erros = validarCadastro(campos);
   if (temErros(erros)) return { tipo: "invalido", erros };
 
@@ -76,6 +86,7 @@ export async function cadastrarAluno(campos: CamposCadastro): Promise<ResultadoC
 }
 
 export async function vincularAluno(alunoId: string): Promise<ResultadoCadastro> {
+  if (!(await podeCadastrar())) return { tipo: "erro", mensagem: SEM_PERMISSAO };
   try {
     const aluno = await vincularAlunoAEscolaAtual(alunoId);
     atualizarListaDeAlunos();
@@ -86,6 +97,7 @@ export async function vincularAluno(alunoId: string): Promise<ResultadoCadastro>
 }
 
 export async function colocarEmAulaExperimental(alunoId: string): Promise<{ ok: boolean; mensagem?: string }> {
+  if (!(await podeCadastrar())) return { ok: false, mensagem: SEM_PERMISSAO };
   try {
     await marcarAulaExperimental(alunoId);
     atualizarListaDeAlunos();

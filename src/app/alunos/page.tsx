@@ -6,6 +6,7 @@ import { getAlunos, getContratos, getModalidades, getPlanos, getTurmas } from "@
 import { contarAlunosAtivos, montarCatalogos, montarLinhasAlunos } from "@/lib/alunos";
 import type { Modalidade, Turma } from "@/types";
 import { NovoAluno } from "./NovoAluno";
+import { SePuder } from "@/components/Permissao";
 import { AlunosComFiltros, type Opcao } from "./AlunosComFiltros";
 
 export const metadata: Metadata = { title: "Alunos" };
@@ -87,19 +88,22 @@ function opcoesDeTurma(turmas: Turma[], modalidades: Modalidade[]): Opcao[] {
 function AcoesAlunos() {
   return (
     <>
-      {/* TODO: convite por link, em tarefa própria. */}
-      <button
-        type="button"
-        disabled
-        title="Em breve"
-        className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-line bg-surface px-4 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-60"
-      >
-        <Send className="size-4" aria-hidden />
-        Convidar aluno
-      </button>
-      <Suspense fallback={<BotaoNovoAlunoCarregando />}>
-        <BotaoNovoAluno />
-      </Suspense>
+      {/* Cadastrar e convidar: só quem pode cadastrar aluno (BASE-06). Para os outros, os botões somem. */}
+      <SePuder acao="cadastrar_aluno">
+        {/* TODO: convite por link, em tarefa própria. */}
+        <button
+          type="button"
+          disabled
+          title="Em breve"
+          className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-line bg-surface px-4 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          <Send className="size-4" aria-hidden />
+          Convidar aluno
+        </button>
+        <Suspense fallback={<BotaoNovoAlunoCarregando />}>
+          <BotaoNovoAluno />
+        </Suspense>
+      </SePuder>
     </>
   );
 }

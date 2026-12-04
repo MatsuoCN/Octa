@@ -40,9 +40,30 @@ export function telefoneValido(telefone: string): boolean {
   return digitos.length === 10 || digitos.length === 11;
 }
 
-/** Só confere o tamanho. A conta dos dígitos verificadores fica para quando houver backend. */
+/**
+ * CPF com os dois dígitos verificadores certos (ALUNOS-04).
+ * Recusa também sequências repetidas como 111.111.111-11, que passam na conta mas não existem.
+ */
 export function cpfValido(cpf: string): boolean {
-  return soDigitos(cpf).length === 11;
+  const d = soDigitos(cpf);
+  if (d.length !== 11 || /^(\d)\1{10}$/.test(d)) return false;
+
+  const digitoVerificador = (base: string) => {
+    // Pesos decrescentes: 10..2 para o primeiro dígito, 11..2 para o segundo.
+    const soma = [...base].reduce((total, n, i) => total + Number(n) * (base.length + 1 - i), 0);
+    const resto = (soma * 10) % 11;
+    return resto === 10 ? 0 : resto;
+  };
+
+  return digitoVerificador(d.slice(0, 9)) === Number(d[9]) && digitoVerificador(d.slice(0, 10)) === Number(d[10]);
+}
+
+/** Mensagem do campo CPF: diferencia "falta número" de "número não confere". */
+export function erroCpf(cpf: string): string | undefined {
+  if (!cpf.trim()) return undefined;
+  if (soDigitos(cpf).length !== 11) return "O CPF tem 11 números.";
+  if (!cpfValido(cpf)) return "CPF inválido. Confira os números.";
+  return undefined;
 }
 
 /** Data de nascimento no passado e com no máximo 120 anos. */
@@ -71,7 +92,8 @@ export function validarCadastro(campos: CamposCadastro, hoje: Date = new Date())
     erros.dataNascimento = "Data inválida.";
   }
 
-  if (campos.cpf && !cpfValido(campos.cpf)) erros.cpf = "O CPF tem 11 números.";
+  const problemaCpf = erroCpf(campos.cpf);
+  if (problemaCpf) erros.cpf = problemaCpf;
 
   if (ehMenorDeIdade(campos.dataNascimento, hoje)) {
     if (!campos.responsavelNome.trim()) erros.responsavelNome = "Informe o nome do responsável.";

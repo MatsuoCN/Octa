@@ -7,6 +7,8 @@ interface JanelaProps {
   aberta: boolean;
   onFechar: () => void;
   titulo: string;
+  /** Formulários longos (ex.: cadastro completo) usam a versão larga no computador. */
+  larga?: boolean;
   children: ReactNode;
 }
 
@@ -15,7 +17,7 @@ interface JanelaProps {
  * tecla Esc e de bloquear o resto da página.
  * No celular sobe de baixo e ocupa a largura toda; no computador fica centralizada.
  */
-export function Janela({ aberta, onFechar, titulo, children }: JanelaProps) {
+export function Janela({ aberta, onFechar, titulo, larga = false, children }: JanelaProps) {
   const ref = useRef<HTMLDialogElement>(null);
 
   // Sincroniza o estado do React com o <dialog>.
@@ -33,7 +35,9 @@ export function Janela({ aberta, onFechar, titulo, children }: JanelaProps) {
       aria-labelledby="janela-titulo"
       // Clique no fundo escuro (fora da caixa) fecha a janela.
       onClick={(e) => e.target === e.currentTarget && onFechar()}
-      className="m-0 mt-auto max-h-[92dvh] w-full max-w-none overflow-y-auto rounded-t-2xl bg-surface p-0 text-ink shadow-xl backdrop:bg-black/50 sm:m-auto sm:max-w-md sm:rounded-2xl"
+      className={`m-0 mt-auto max-h-[92dvh] w-full max-w-none overflow-y-auto rounded-t-2xl bg-surface p-0 text-ink shadow-xl backdrop:bg-black/50 sm:m-auto sm:rounded-2xl ${
+        larga ? "sm:max-w-2xl" : "sm:max-w-md"
+      }`}
     >
       {aberta && (
         <div className="flex flex-col gap-5 px-5 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">

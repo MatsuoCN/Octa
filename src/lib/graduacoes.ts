@@ -3,16 +3,16 @@
  * Rodam no navegador (aviso na hora) e no servidor (a palavra final).
  */
 import type { Graduacao, Instrutor, Modalidade, PerfilAcesso } from "@/types";
+import { nomeDoNivel } from "@/lib/modalidades";
+import { pode } from "@/lib/permissoes";
 
 /* ======================================================================
  * Quem pode registrar
  * ==================================================================== */
 
-/** "Instrutor e acima": Recepção só consulta. */
-const PERFIS_QUE_GRADUAM: PerfilAcesso[] = ["dono", "gestor", "instrutor"];
-
+/** "Instrutor e acima": quem pode está na matriz de permissões (BASE-06). */
 export function podeRegistrarGraduacao(perfil: PerfilAcesso): boolean {
-  return PERFIS_QUE_GRADUAM.includes(perfil);
+  return pode(perfil, "registrar_graduacao");
 }
 
 /* ======================================================================
@@ -22,6 +22,8 @@ export function podeRegistrarGraduacao(perfil: PerfilAcesso): boolean {
 export interface ItemLinhaDoTempo {
   chave: string;
   nivel: number;
+  /** Nome do nível na modalidade (ex.: "Verde"). */
+  nivelNome: string;
   data: string;
   avaliadorNome: string | null;
   atual: boolean;
@@ -32,6 +34,7 @@ export interface GrupoModalidade {
   nome: string;
   cor: string;
   nivelAtual: number;
+  nivelAtualNome: string;
   /** Mais recente primeiro. O primeiro é o nível atual. */
   itens: ItemLinhaDoTempo[];
 }
@@ -81,6 +84,7 @@ export function montarLinhaDoTempo(
         nome: modalidade?.nome ?? "Modalidade removida",
         cor: modalidade?.cor ?? "var(--muted)",
         nivelAtual: g.nivel,
+        nivelAtualNome: nomeDoNivel(modalidade, g.nivel),
         itens: [],
       };
       grupos.set(g.modalidadeId, grupo);
@@ -88,6 +92,7 @@ export function montarLinhaDoTempo(
     grupo.itens.push({
       chave: `${g.modalidadeId}-${g.ordem}`,
       nivel: g.nivel,
+      nivelNome: nomeDoNivel(modalidades.find((m) => m.id === g.modalidadeId), g.nivel),
       data: g.data,
       avaliadorNome: instrutores.find((i) => i.id === g.avaliadorId)?.nome ?? null,
       atual: grupo.itens.length === 0,
@@ -102,6 +107,7 @@ export function montarLinhaDoTempo(
  * Formulário "Registrar graduação"
  * ==================================================================== */
 
+/** Teto de segurança quando não se sabe quantos níveis a modalidade tem. */
 export const NIVEL_MAXIMO = 99;
 
 /** Campos do formulário, como chegam dos inputs (tudo texto). */
@@ -130,16 +136,17 @@ function dataValida(data: string): boolean {
   return dt.getFullYear() === a && dt.getMonth() === m - 1 && dt.getDate() === d;
 }
 
-/** Confere os campos. Objeto vazio = pode salvar. `hoje` em AAAA-MM-DD. */
-export function validarGraduacao(campos: CamposGraduacao, hoje: string): ErrosGraduacao {
+/**
+ * Confere os campos. Objeto vazio = pode salvar. `hoje` em AAAA-MM-DD.
+ * `totalNiveis`: quantos níveis a modalidade escolhida tem (ADMIN-04).
+ */
+export function validarGraduacao(campos: CamposGraduacao, hoje: string, totalNiveis: number = NIVEL_MAXIMO): ErrosGraduacao {
   const erros: ErrosGraduacao = {};
   if (!campos.modalidadeId) erros.modalidadeId = "Escolha a modalidade.";
 
   const nivel = Number(campos.nivel);
-  if (!campos.nivel.trim()) erros.nivel = "Informe o nível.";
-  else if (!Number.isInteger(nivel) || nivel < 1 || nivel > NIVEL_MAXIMO) {
-    erros.nivel = `O nível é um número inteiro de 1 a ${NIVEL_MAXIMO}.`;
-  }
+  if (!campos.nivel.trim()) erros.nivel = "Escolha o nível.";
+  else if (!Number.isInteger(nivel) || nivel < 1 || nivel > totalNiveis) erros.nivel = "Nível inválido para esta modalidade.";
 
   if (!campos.data) erros.data = "Informe a data do exame.";
   else if (!dataValida(campos.data)) erros.data = "Data inválida.";

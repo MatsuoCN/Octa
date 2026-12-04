@@ -6,7 +6,6 @@ import { CampoSelecao, CampoTexto } from "@/components/ui/Campo";
 import { Janela } from "@/components/ui/Janela";
 import {
   CAMPOS_GRADUACAO_VAZIOS,
-  NIVEL_MAXIMO,
   hojeIso,
   temErrosGraduacao,
   validarGraduacao,
@@ -19,6 +18,13 @@ export interface OpcaoModalidadeGraduacao {
   valor: string;
   rotulo: string;
   nivelAtual: number | null;
+  /** Níveis da modalidade, na ordem (ADMIN-04): valor = ordem, rótulo = nome. */
+  niveis: { valor: string; rotulo: string }[];
+}
+
+/** "4" -> "Verde", pelos níveis da modalidade. */
+function nomeDoNivelNaOpcao(modalidade: OpcaoModalidadeGraduacao | undefined, nivel: number): string {
+  return modalidade?.niveis.find((n) => n.valor === String(nivel))?.rotulo ?? `nível ${nivel}`;
 }
 
 export interface OpcaoAvaliador {
@@ -92,7 +98,7 @@ function FluxoRegistro({ alunoId, modalidades, avaliadores, onConcluir }: Regist
 
   function salvar(e: FormEvent) {
     e.preventDefault();
-    const errosLocais = validarGraduacao(campos, hojeIso());
+    const errosLocais = validarGraduacao(campos, hojeIso(), modalidade?.niveis.length);
     setErros(errosLocais);
     if (temErrosGraduacao(errosLocais)) return;
 
@@ -123,8 +129,8 @@ function FluxoRegistro({ alunoId, modalidades, avaliadores, onConcluir }: Regist
       ) : (
         <ConfirmarNivelMenor
           modalidade={modalidade?.rotulo ?? "esta modalidade"}
-          nivelNovo={Number(campos.nivel)}
-          nivelAtual={confirmando}
+          nivelNovo={nomeDoNivelNaOpcao(modalidade, Number(campos.nivel))}
+          nivelAtual={nomeDoNivelNaOpcao(modalidade, confirmando)}
           salvando={salvando}
           onConfirmar={() => enviar(true)}
           onVoltar={() => setConfirmando(null)}
@@ -150,7 +156,8 @@ interface FormularioGraduacaoProps {
 
 function FormularioGraduacao({ campos, erros, modalidades, avaliadores, salvando, onMudar, onSalvar }: FormularioGraduacaoProps) {
   const mudar = (campo: keyof CamposGraduacao) => (valor: string) => onMudar({ ...campos, [campo]: valor });
-  const atual = modalidades.find((m) => m.valor === campos.modalidadeId)?.nivelAtual ?? null;
+  const modalidade = modalidades.find((m) => m.valor === campos.modalidadeId);
+  const atual = modalidade?.nivelAtual ?? null;
 
   // Avaliadores que dão aula da modalidade escolhida aparecem primeiro.
   const daModalidade = avaliadores.filter((a) => a.modalidadeIds.includes(campos.modalidadeId));
@@ -164,25 +171,26 @@ function FormularioGraduacao({ campos, erros, modalidades, avaliadores, salvando
         vazio="Escolha a modalidade"
         opcoes={modalidades}
         value={campos.modalidadeId}
-        onChange={(e) => mudar("modalidadeId")(e.target.value)}
+        // Trocar de modalidade limpa o nível: cada uma tem a própria lista.
+        onChange={(e) => onMudar({ ...campos, modalidadeId: e.target.value, nivel: "" })}
         erro={erros.modalidadeId}
       />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="flex flex-col gap-1">
-          <CampoTexto
+          <CampoSelecao
             id="nivel"
             rotulo="Nível"
-            type="number"
-            inputMode="numeric"
-            min={1}
-            max={NIVEL_MAXIMO}
-            step={1}
+            vazio={modalidade ? "Escolha o nível" : "Escolha a modalidade antes"}
+            opcoes={modalidade?.niveis ?? []}
+            disabled={!modalidade}
             value={campos.nivel}
             onChange={(e) => mudar("nivel")(e.target.value)}
             erro={erros.nivel}
           />
-          {atual !== null && !erros.nivel && <p className="text-xs text-muted">Nível atual: {atual}</p>}
+          {atual !== null && !erros.nivel && (
+            <p className="text-xs text-muted">Atual: {nomeDoNivelNaOpcao(modalidade, atual)}</p>
+          )}
         </div>
         <CampoTexto
           id="data"
@@ -222,8 +230,8 @@ function FormularioGraduacao({ campos, erros, modalidades, avaliadores, salvando
 
 interface ConfirmarNivelMenorProps {
   modalidade: string;
-  nivelNovo: number;
-  nivelAtual: number;
+  nivelNovo: string;
+  nivelAtual: string;
   salvando: boolean;
   onConfirmar: () => void;
   onVoltar: () => void;
@@ -239,8 +247,7 @@ function ConfirmarNivelMenor({ modalidade, nivelNovo, nivelAtual, salvando, onCo
             Nível menor que o atual
           </p>
           <p className="mt-1 text-muted">
-            O aluno está no nível {nivelAtual} em {modalidade}. Registrar o nível {nivelNovo} muda o nível atual para{" "}
-            {nivelNovo}.
+            O aluno está em {nivelAtual} em {modalidade}. Registrar {nivelNovo} muda o nível atual para {nivelNovo}.
           </p>
         </div>
       </div>
@@ -259,7 +266,7 @@ function ConfirmarNivelMenor({ modalidade, nivelNovo, nivelAtual, salvando, onCo
           disabled={salvando}
           className="inline-flex min-h-11 items-center justify-center rounded-lg bg-accent px-4 text-sm font-semibold text-accent-ink hover:brightness-110 disabled:opacity-60"
         >
-          {salvando ? "Salvando…" : `Registrar nível ${nivelNovo} mesmo assim`}
+          {salvando ? "Salvando…" : `Registrar ${nivelNovo} mesmo assim`}
         </button>
       </div>
     </div>

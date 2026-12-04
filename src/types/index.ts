@@ -14,6 +14,8 @@ export interface Escola {
   cidade: string;
   uf: string;
   federacaoId: Id;
+  /** Modalidades que a escola não oferece agora (ADMIN-04). Somem da grade, dos filtros e da matrícula. */
+  modalidadesDesativadas?: Id[];
 }
 
 export type PerfilAcesso = "dono" | "gestor" | "instrutor" | "recepcao";
@@ -44,6 +46,17 @@ export interface Modalidade {
   /** Cor usada em turmas, chips e etiquetas. */
   cor: string;
   usaGraduacao: boolean;
+  /** Níveis de graduação em ordem, do primeiro (ordem 1) ao último (ADMIN-04). */
+  niveis: NivelGraduacao[];
+}
+
+/**
+ * Um nível de graduação. A `ordem` é o número guardado em Graduacao.nivel:
+ * nível 1 = primeiro da lista (ex.: Branca).
+ */
+export interface NivelGraduacao {
+  ordem: number;
+  nome: string;
 }
 
 export type Vigencia = "mensal" | "semestral" | "anual";

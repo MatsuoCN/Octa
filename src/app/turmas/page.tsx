@@ -15,7 +15,7 @@ export default function TurmasPage() {
     <>
       <PageHeader
         titulo="Turmas"
-        descricao="Grade semanal das 8 modalidades. Toque em uma turma para abrir a chamada."
+        descricao="Grade semanal das modalidades ativas. Toque em uma turma para abrir a chamada."
         acoes={
           <SePuder acao="cadastrar_turma">
             <BotaoNovaTurma />

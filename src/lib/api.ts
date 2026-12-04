@@ -20,12 +20,14 @@ import type {
   Contrato,
   DiaSemana,
   Escola,
+  Graduacao,
   EtapaFunil,
   IndicadoresInicio,
   Instrutor,
   Itinerancia,
   Lead,
   Modalidade,
+  NivelGraduacao,
   NovoAluno,
   Parcela,
   Plano,
@@ -188,7 +190,58 @@ export const getUsuarioAtual = () =>
  * Cadastros base
  * ==================================================================== */
 
-export const getModalidades = () => resolver<Modalidade[]>({ endpoint: "/modalidades", mock: mock.modalidades });
+/** Modalidades desativadas na escola atual (ADMIN-04). */
+function modalidadesDesativadasNoMock(): Set<string> {
+  return new Set(porId(mock.escolas, mock.escolaAtualId, "escolas").modalidadesDesativadas ?? []);
+}
+
+/**
+ * Modalidades da escola atual. Por padrão só as ativas: é o que aparece na grade,
+ * nos filtros e na matrícula. Telas de histórico e o Administrativo pedem `incluirDesativadas`.
+ */
+export const getModalidades = ({ incluirDesativadas = false }: { incluirDesativadas?: boolean } = {}) =>
+  resolver<Modalidade[]>({
+    endpoint: "/modalidades",
+    params: incluirDesativadas ? { incluirDesativadas: "true" } : {},
+    mock: () => {
+      const desativadas = modalidadesDesativadasNoMock();
+      return incluirDesativadas ? mock.modalidades : mock.modalidades.filter((m) => !desativadas.has(m.id));
+    },
+  });
+
+/** Ids das modalidades desativadas na escola atual. */
+export const getModalidadesDesativadas = () =>
+  resolver<string[]>({ endpoint: "/modalidades/desativadas", mock: () => [...modalidadesDesativadasNoMock()] });
+
+/** Ativa ou desativa uma modalidade na escola atual (ADMIN-04). */
+export const definirModalidadeAtiva = (modalidadeId: string, ativa: boolean) =>
+  resolver<string[]>({
+    endpoint: `/modalidades/${modalidadeId}/ativa`,
+    method: "PUT",
+    body: { ativa },
+    mock: () => {
+      porId(mock.modalidades, modalidadeId, "modalidades");
+      const escola = porId(mock.escolas, mock.escolaAtualId, "escolas");
+      const desativadas = new Set(escola.modalidadesDesativadas ?? []);
+      if (ativa) desativadas.delete(modalidadeId);
+      else desativadas.add(modalidadeId);
+      escola.modalidadesDesativadas = [...desativadas];
+      return escola.modalidadesDesativadas;
+    },
+  });
+
+/** Troca a lista de níveis de graduação de uma modalidade (nome e ordem). */
+export const salvarNiveisDaModalidade = (modalidadeId: string, niveis: NivelGraduacao[]) =>
+  resolver<Modalidade>({
+    endpoint: `/modalidades/${modalidadeId}/niveis`,
+    method: "PUT",
+    body: niveis,
+    mock: () => {
+      const modalidade = porId(mock.modalidades, modalidadeId, "modalidades");
+      modalidade.niveis = niveis.map((n) => ({ ...n }));
+      return modalidade;
+    },
+  });
 
 export const getPlanos = () =>
   resolver<Plano[]>({ endpoint: "/planos", mock: () => mock.planos.filter((p) => p.ativo) });
@@ -316,6 +369,22 @@ export const marcarAulaExperimental = (alunoId: string) =>
     },
   });
 
+/**
+ * Registra uma graduação no histórico do aluno (ALUNOS-13). Devolve o aluno atualizado.
+ * Quem confere a regra do nível menor que o atual é a tela/ação, antes de chamar aqui.
+ */
+export const registrarGraduacao = (alunoId: string, graduacao: Graduacao) =>
+  resolver<Aluno>({
+    endpoint: `/alunos/${alunoId}/graduacoes`,
+    method: "POST",
+    body: graduacao,
+    mock: () => {
+      const aluno = porId(mock.alunos, alunoId, "alunos");
+      aluno.graduacoes.push({ ...graduacao });
+      return aluno;
+    },
+  });
+
 /* ======================================================================
  * Turmas
  * ==================================================================== */
@@ -330,15 +399,19 @@ export const getTurmas = (filtro: FiltroTurmas = {}) =>
   resolver<Turma[]>({
     endpoint: "/turmas",
     params: { ...filtro },
-    mock: () =>
-      mock.turmas
+    mock: () => {
+      // Turma de modalidade desativada na escola some da grade e do Início (ADMIN-04).
+      const desativadas = modalidadesDesativadasNoMock();
+      return mock.turmas
         .filter(
           (t) =>
+            !desativadas.has(t.modalidadeId) &&
             (!filtro.modalidadeId || t.modalidadeId === filtro.modalidadeId) &&
             (filtro.diaSemana === undefined || t.diaSemana === filtro.diaSemana) &&
             (!filtro.instrutorId || t.instrutorId === filtro.instrutorId),
         )
-        .sort((a, b) => a.diaSemana - b.diaSemana || a.horario.localeCompare(b.horario)),
+        .sort((a, b) => a.diaSemana - b.diaSemana || a.horario.localeCompare(b.horario));
+    },
   });
 
 export const getTurma = (id: string) =>

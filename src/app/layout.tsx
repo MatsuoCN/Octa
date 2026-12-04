@@ -3,6 +3,7 @@ import { Bricolage_Grotesque, Figtree } from "next/font/google";
 import { Suspense } from "react";
 import { Sidebar } from "@/components/Sidebar";
 import { EscolaAtual, EscolaAtualCarregando } from "@/components/EscolaAtual";
+import { MenuDoPerfil } from "@/components/Permissao";
 import { FONTE_PADRAO } from "@/lib/api";
 import "./globals.css";
 
@@ -29,6 +30,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <div className="casca-app md:grid md:min-h-screen md:grid-cols-[240px_minmax(0,1fr)]">
           <Sidebar
             fonteDados={FONTE_PADRAO}
+            menu={<MenuDoPerfil />}
             escola={
               <Suspense fallback={<EscolaAtualCarregando />}>
                 <EscolaAtual />

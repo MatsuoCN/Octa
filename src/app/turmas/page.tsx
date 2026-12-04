@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Plus } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
+import { SePuder } from "@/components/Permissao";
 import { getInstrutores, getModalidades, getTurmas } from "@/lib/api";
 import { montarGradeSemanal } from "@/lib/turmas";
 import { pluralizar } from "@/lib/formatadores";
@@ -15,7 +16,11 @@ export default function TurmasPage() {
       <PageHeader
         titulo="Turmas"
         descricao="Grade semanal das 8 modalidades. Toque em uma turma para abrir a chamada."
-        acoes={<BotaoNovaTurma />}
+        acoes={
+          <SePuder acao="cadastrar_turma">
+            <BotaoNovaTurma />
+          </SePuder>
+        }
       />
       <Suspense fallback={<CarregandoGrade />}>
         <ConteudoTurmas />

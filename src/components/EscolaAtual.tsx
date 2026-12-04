@@ -1,24 +1,7 @@
 import { ChevronsUpDown } from "lucide-react";
-import { getEscolaAtual, getUsuarioAtual } from "@/lib/api";
+import { getEscolaAtual } from "@/lib/api";
 import { rotuloDoPerfil } from "@/lib/login";
-import { lerSessao } from "@/lib/sessao";
-import type { PerfilAcesso } from "@/types";
-
-interface UsuarioExibido {
-  nome: string;
-  perfil: PerfilAcesso;
-}
-
-/**
- * Quem está usando o sistema. Vem da sessão do login de mentira (BASE-05);
- * sem sessão, usa o usuário padrão do mock.
- */
-async function buscarUsuarioExibido(): Promise<UsuarioExibido> {
-  const sessao = await lerSessao();
-  if (sessao) return { nome: sessao.nome, perfil: sessao.perfil };
-  const usuario = await getUsuarioAtual();
-  return { nome: usuario.nome, perfil: usuario.perfil };
-}
+import { buscarUsuarioExibido } from "@/lib/usuarioAtual";
 
 /** Escola e usuário logados, exibidos no topo da sidebar. */
 export async function EscolaAtual() {

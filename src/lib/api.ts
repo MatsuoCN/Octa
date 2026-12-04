@@ -15,11 +15,13 @@
 import * as mock from "@/lib/mockData";
 import type {
   Aluno,
+  AtualizacaoAluno,
   AulasPorInstrutor,
   Caixa,
   Contrato,
   DiaSemana,
   Escola,
+  EnderecoPorCep,
   EtapaFunil,
   IndicadoresInicio,
   Instrutor,
@@ -313,6 +315,46 @@ export const marcarAulaExperimental = (alunoId: string) =>
       const aluno = porId(mock.alunos, alunoId, "alunos");
       aluno.status = "experimental";
       return aluno;
+    },
+  });
+
+/**
+ * Atualiza os dados cadastrais do aluno (ALUNOS-04). Devolve o aluno atualizado.
+ * Campo ausente fica como está; `null` em responsavel, endereco ou contatoEmergencia remove o dado.
+ */
+export const atualizarAluno = (alunoId: string, dados: AtualizacaoAluno) =>
+  resolver<Aluno>({
+    endpoint: `/alunos/${alunoId}`,
+    method: "PATCH",
+    body: dados,
+    mock: () => {
+      const aluno = porId(mock.alunos, alunoId, "alunos");
+      const { responsavel, endereco, contatoEmergencia, ...simples } = dados;
+      Object.assign(aluno, simples);
+
+      // `null` remove o bloco; objeto substitui; ausente não mexe.
+      const aplicar = <K extends "responsavel" | "endereco" | "contatoEmergencia">(chave: K, valor: Aluno[K] | null | undefined) => {
+        if (valor === null) delete aluno[chave];
+        else if (valor !== undefined) aluno[chave] = valor;
+      };
+      aplicar("responsavel", responsavel);
+      aplicar("endereco", endereco);
+      aplicar("contatoEmergencia", contatoEmergencia);
+      return aluno;
+    },
+  });
+
+/**
+ * Endereço a partir do CEP (só números). No modo API, o backend consulta o serviço de CEP;
+ * no mock, vem de uma tabela pequena com CEPs de exemplo. CEP desconhecido: ApiError 404.
+ */
+export const buscarEnderecoPorCep = (cep: string) =>
+  resolver<EnderecoPorCep>({
+    endpoint: `/cep/${soDigitos(cep)}`,
+    mock: () => {
+      const encontrado = mock.ceps.find((c) => c.cep === soDigitos(cep));
+      if (!encontrado) throw new ApiError("CEP não encontrado.", 404, `/cep/${cep}`);
+      return encontrado;
     },
   });
 

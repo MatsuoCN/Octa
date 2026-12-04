@@ -1,5 +1,6 @@
-import { Ban, ChevronDown, Lock, MessageCircle, Pencil } from "lucide-react";
+import { Ban, ChevronDown, Lock, MessageCircle } from "lucide-react";
 import type { ReactNode } from "react";
+import { SePuder } from "@/components/Permissao";
 import { Avatar } from "@/components/ui/Avatar";
 import { ChipModalidade } from "@/components/ui/ChipModalidade";
 import { EtiquetaStatus } from "@/components/ui/EtiquetaStatus";
@@ -7,6 +8,7 @@ import { IdadeAluno } from "@/components/IdadeAluno";
 import type { ModalidadeResumida } from "@/lib/alunos";
 import { cpfMascarado, generoExibido, linkWhatsApp } from "@/lib/perfilAluno";
 import type { Aluno } from "@/types";
+import { CadastroCompleto } from "./cadastro/CadastroCompleto";
 
 interface CabecalhoPerfilProps {
   aluno: Aluno;
@@ -40,7 +42,7 @@ export function CabecalhoPerfil({ aluno, modalidades }: CabecalhoPerfilProps) {
           )}
         </div>
       </div>
-      <AcoesPerfil telefone={aluno.telefone} />
+      <AcoesPerfil aluno={aluno} />
     </header>
   );
 }
@@ -59,21 +61,15 @@ function Separado({ children }: { children: ReactNode }) {
 const CLASSE_BOTAO =
   "inline-flex min-h-11 items-center gap-2 rounded-lg border border-line bg-surface px-4 text-sm font-semibold hover:bg-surface-2";
 
-function AcoesPerfil({ telefone }: { telefone: string }) {
-  const whatsapp = linkWhatsApp(telefone);
+function AcoesPerfil({ aluno }: { aluno: Aluno }) {
+  const whatsapp = linkWhatsApp(aluno.telefone);
 
   return (
     <div className="flex flex-wrap gap-2 md:shrink-0 md:justify-end">
-      {/* TODO(ALUNOS-04): abrir o cadastro completo. */}
-      <button
-        type="button"
-        disabled
-        title="Chega com o cadastro completo (ALUNOS-04)"
-        className={`${CLASSE_BOTAO} disabled:cursor-not-allowed disabled:opacity-60`}
-      >
-        <Pencil className="size-4" aria-hidden />
-        Cadastro
-      </button>
+      {/* Cadastro completo (ALUNOS-04): só para quem pode editar aluno (BASE-06). */}
+      <SePuder acao="editar_aluno">
+        <CadastroCompleto aluno={aluno} />
+      </SePuder>
 
       {whatsapp ? (
         <a href={whatsapp} target="_blank" rel="noopener noreferrer" className={CLASSE_BOTAO}>

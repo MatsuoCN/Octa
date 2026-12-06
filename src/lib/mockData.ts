@@ -11,6 +11,7 @@ import type {
   Aluno,
   AulasPorInstrutor,
   Caixa,
+  EnderecoPorCep,
   Contrato,
   Escola,
   EtapaFunil,
@@ -124,14 +125,16 @@ export const turmas: Turma[] = [
   { id: "tur-21", modalidadeId: "mod-acrobacia", diaSemana: 5, horario: "10:30", duracaoMinutos: 60, capacidade: 14, ocupacao: 9, instrutorId: "ins-julia", sala: "Tatame 1" },
 ];
 
-/* ---------- Chamadas ---------- */
+/* ---------- CEPs ---------- */
 
-/**
- * Chamadas salvas. Começa vazio: a api.ts cria chamadas de exemplo para as aulas
- * da manhã na primeira vez que uma data é consultada (ver getChamadasDoDia), e a
- * tela de chamada (TURMAS-05) acrescenta aqui enquanto o servidor estiver rodando.
- */
-export const chamadas: RegistroChamada[] = [];
+/** CEPs de exemplo para a busca de endereço do cadastro completo (ALUNOS-04). */
+export const ceps: EnderecoPorCep[] = [
+  { cep: "60415000", logradouro: "Avenida Gomes de Matos", bairro: "Montese", cidade: "Fortaleza", uf: "CE" },
+  { cep: "60420000", logradouro: "Rua Professor Costa Mendes", bairro: "Bom Futuro", cidade: "Fortaleza", uf: "CE" },
+  { cep: "60160230", logradouro: "Avenida Desembargador Moreira", bairro: "Aldeota", cidade: "Fortaleza", uf: "CE" },
+  { cep: "60811340", logradouro: "Rua Doutor Valmir Pontes", bairro: "Edson Queiroz", cidade: "Fortaleza", uf: "CE" },
+  { cep: "61600000", logradouro: "", bairro: "", cidade: "Caucaia", uf: "CE" },
+];
 
 /* ---------- Alunos ---------- */
 
@@ -150,6 +153,10 @@ export const alunos: Aluno[] = [
       { modalidadeId: "mod-armas-de-corte", nivel: 1, data: "2025-12-10", avaliadorId: null },
     ],
     observacoes: "Prefere contato por WhatsApp à noite. Interesse em Arqueria a partir de 2027.",
+    // Cadastro completo já preenchido, para a janela "Cadastro" abrir com dados (ALUNOS-04).
+    endereco: { cep: "60415000", logradouro: "Avenida Gomes de Matos", numero: "1520", complemento: "Apto 302", bairro: "Montese", cidade: "Fortaleza", uf: "CE" },
+    contatoEmergencia: { nome: "Lúcia Costa", telefone: "(85) 98777-1020", parentesco: "Mãe" },
+    termosAceitosEm: "2024-03-02",
   },
   {
     id: "alu-02", nome: "Bruno Henrique Alves", dataNascimento: "1992-07-03", genero: "Masculino", cpf: "***.903.557-**",
@@ -174,7 +181,7 @@ export const alunos: Aluno[] = [
     contratoAtivoId: "ctr-04", valorEmAtraso: 0, creditos: 0,
     graduacoes: [{ modalidadeId: "mod-acrobacia", nivel: 1, data: "2025-12-10", avaliadorId: "ins-julia" }],
     observacoes: "Menor de idade. Autorização de imagem assinada.",
-    responsavel: { nome: "Patrícia Martins", telefone: "(85) 98444-0193" },
+    responsavel: { nome: "Patrícia Martins", telefone: "(85) 98444-0193", parentesco: "Mãe" },
   },
   {
     id: "alu-05", nome: "Eduarda Lins", dataNascimento: "2007-09-11", genero: "Feminino", cpf: null,

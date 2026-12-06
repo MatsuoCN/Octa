@@ -140,7 +140,62 @@ export interface Aluno {
   creditos: number;
   graduacoes: Graduacao[];
   observacoes: string;
-  responsavel?: { nome: string; telefone: string };
+  responsavel?: Responsavel;
+  /* Cadastro completo (ALUNOS-04): opcionais, porque o cadastro rápido não pede. */
+  endereco?: Endereco;
+  contatoEmergencia?: ContatoEmergencia;
+  /** Data (AAAA-MM-DD) em que o aluno ou o responsável aceitou os termos e a política de privacidade. */
+  termosAceitosEm?: string;
+}
+
+export interface Responsavel {
+  nome: string;
+  telefone: string;
+  /** Ex.: "Mãe", "Pai", "Avó". */
+  parentesco?: string;
+}
+
+export interface Endereco {
+  /** Só números, 8 dígitos. */
+  cep: string;
+  logradouro: string;
+  numero: string;
+  complemento: string;
+  bairro: string;
+  cidade: string;
+  uf: string;
+}
+
+export interface ContatoEmergencia {
+  nome: string;
+  telefone: string;
+  parentesco: string;
+}
+
+/**
+ * Campos que o cadastro completo pode alterar. `null` em responsavel, endereco ou
+ * contatoEmergencia remove o dado (ex.: aluno que fez 18 anos não precisa mais de responsável).
+ */
+export interface AtualizacaoAluno {
+  nome?: string;
+  telefone?: string;
+  dataNascimento?: string;
+  genero?: Genero;
+  cpf?: string | null;
+  email?: string | null;
+  responsavel?: Responsavel | null;
+  endereco?: Endereco | null;
+  contatoEmergencia?: ContatoEmergencia | null;
+  termosAceitosEm?: string;
+}
+
+/** Resposta da busca por CEP. */
+export interface EnderecoPorCep {
+  cep: string;
+  logradouro: string;
+  bairro: string;
+  cidade: string;
+  uf: string;
 }
 
 /** Dados do cadastro rápido (ALUNOS-03). Só nome e telefone são obrigatórios. */

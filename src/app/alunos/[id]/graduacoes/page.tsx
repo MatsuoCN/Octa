@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { getAluno, getInstrutores, getModalidades } from "@/lib/api";
+import { getAluno, getInstrutores, getModalidades, getModalidadesDesativadas } from "@/lib/api";
 import { formatarData } from "@/lib/formatadores";
 import { montarLinhaDoTempo, nivelAtual, podeRegistrarGraduacao, type GrupoModalidade } from "@/lib/graduacoes";
 import { buscarPerfilAtual } from "@/lib/usuarioAtual";
@@ -21,13 +21,14 @@ export default function GraduacoesPage({ params }: PageProps<"/alunos/[id]/gradu
 
 async function buscarDados(id: string) {
   try {
-    const [aluno, modalidades, instrutores, perfil] = await Promise.all([
+    const [aluno, modalidades, desativadas, instrutores, perfil] = await Promise.all([
       getAluno(id),
-      getModalidades(),
+      getModalidades({ incluirDesativadas: true }),
+      getModalidadesDesativadas(),
       getInstrutores(),
       buscarPerfilAtual(),
     ]);
-    return { aluno, modalidades, instrutores, perfil };
+    return { aluno, modalidades, desativadas: new Set(desativadas), instrutores, perfil };
   } catch {
     return null;
   }
@@ -39,14 +40,20 @@ async function ConteudoGraduacoes({ params }: { params: PageProps<"/alunos/[id]/
   // Aluno inexistente já é tratado pelo layout do perfil; aqui sobra só falha de carregamento.
   if (!dados) return <ErroAoCarregar />;
 
-  const { aluno, modalidades, instrutores, perfil } = dados;
+  const { aluno, modalidades, desativadas, instrutores, perfil } = dados;
   const grupos = montarLinhaDoTempo(aluno.graduacoes, modalidades, instrutores);
 
   // Modalidades do aluno e as que já têm histórico (ele pode ter parado de treinar alguma).
+  // Desativadas na escola ficam no histórico, mas não recebem graduação nova (ADMIN-04).
   const idsModalidades = new Set([...aluno.modalidadeIds, ...aluno.graduacoes.map((g) => g.modalidadeId)]);
   const opcoesModalidade: OpcaoModalidadeGraduacao[] = modalidades
-    .filter((m) => m.usaGraduacao && idsModalidades.has(m.id))
-    .map((m) => ({ valor: m.id, rotulo: m.nome, nivelAtual: nivelAtual(aluno.graduacoes, m.id) }));
+    .filter((m) => m.usaGraduacao && idsModalidades.has(m.id) && !desativadas.has(m.id))
+    .map((m) => ({
+      valor: m.id,
+      rotulo: m.nome,
+      nivelAtual: nivelAtual(aluno.graduacoes, m.id),
+      niveis: m.niveis.map((n) => ({ valor: String(n.ordem), rotulo: n.nome })),
+    }));
   const avaliadores: OpcaoAvaliador[] = instrutores.map((i) => ({
     valor: i.id,
     rotulo: `${i.titulo} ${i.nome}`,
@@ -90,7 +97,7 @@ function LinhaDoTempo({ grupo }: { grupo: GrupoModalidade }) {
           {grupo.nome}
         </h3>
         <span className="text-sm text-muted">
-          Nível atual <span className="font-display text-lg font-bold text-ink">{grupo.nivelAtual}</span>
+          Atual: <span className="font-display text-base font-bold text-ink">{grupo.nivelAtualNome}</span>
         </span>
       </header>
 
@@ -118,7 +125,8 @@ function LinhaDoTempo({ grupo }: { grupo: GrupoModalidade }) {
               }
             >
               <p className="flex flex-wrap items-center gap-2">
-                <span className="font-semibold">Nível {item.nivel}</span>
+                <span className="font-semibold">{item.nivelNome}</span>
+                <span className="text-xs text-muted">nível {item.nivel}</span>
                 {item.atual && (
                   <span className="rounded-full bg-ink px-2 py-0.5 text-xs font-semibold text-surface">Atual</span>
                 )}

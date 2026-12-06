@@ -19,6 +19,7 @@ import type {
   Itinerancia,
   Lead,
   Modalidade,
+  NivelGraduacao,
   Parcela,
   Plano,
   PublicacaoFeed,
@@ -53,15 +54,34 @@ export const usuarioAtualId = "usr-rafael";
 
 /* ---------- Oferta ---------- */
 
+/** Graduações do Pa-Kua, iguais em todas as modalidades por padrão (cada uma pode mudar em Administrativo › Modalidades). */
+export const NIVEIS_PAKUA = [
+  "Branca",
+  "Amarela",
+  "Laranja",
+  "Verde",
+  "Cinza",
+  "Azul",
+  "Vermelha",
+  "Preta I grau",
+  "Preta II grau",
+  "Preta III grau",
+];
+
+/** Uma cópia por modalidade, para editar os níveis de uma sem mexer nas outras. */
+function niveisPaKua(): NivelGraduacao[] {
+  return NIVEIS_PAKUA.map((nome, i) => ({ ordem: i + 1, nome }));
+}
+
 export const modalidades: Modalidade[] = [
-  { id: "mod-arte-marcial", nome: "Arte Marcial", cor: "#A51F24", usaGraduacao: true },
-  { id: "mod-arqueria", nome: "Arqueria", cor: "#B9832F", usaGraduacao: true },
-  { id: "mod-acrobacia", nome: "Acrobacia", cor: "#C2571A", usaGraduacao: true },
-  { id: "mod-armas-de-corte", nome: "Armas de Corte", cor: "#4A4442", usaGraduacao: true },
-  { id: "mod-tai-chi", nome: "Tai Chi", cor: "#2E6B4B", usaGraduacao: true },
-  { id: "mod-sintonia", nome: "Sintonia", cor: "#6B4FA0", usaGraduacao: true },
-  { id: "mod-ritmo", nome: "Pa-Kua Ritmo", cor: "#C23A73", usaGraduacao: true },
-  { id: "mod-chi", nome: "Pa-Kua Chi", cor: "#2F6A8F", usaGraduacao: true },
+  { id: "mod-arte-marcial", nome: "Arte Marcial", cor: "#A51F24", usaGraduacao: true, niveis: niveisPaKua() },
+  { id: "mod-arqueria", nome: "Arqueria", cor: "#B9832F", usaGraduacao: true, niveis: niveisPaKua() },
+  { id: "mod-acrobacia", nome: "Acrobacia", cor: "#C2571A", usaGraduacao: true, niveis: niveisPaKua() },
+  { id: "mod-armas-de-corte", nome: "Armas de Corte", cor: "#4A4442", usaGraduacao: true, niveis: niveisPaKua() },
+  { id: "mod-tai-chi", nome: "Tai Chi", cor: "#2E6B4B", usaGraduacao: true, niveis: niveisPaKua() },
+  { id: "mod-sintonia", nome: "Sintonia", cor: "#6B4FA0", usaGraduacao: true, niveis: niveisPaKua() },
+  { id: "mod-ritmo", nome: "Pa-Kua Ritmo", cor: "#C23A73", usaGraduacao: true, niveis: niveisPaKua() },
+  { id: "mod-chi", nome: "Pa-Kua Chi", cor: "#2F6A8F", usaGraduacao: true, niveis: niveisPaKua() },
 ];
 
 export const planos: Plano[] = [

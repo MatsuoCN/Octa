@@ -5,7 +5,7 @@
  * Confere tudo de novo aqui, porque Server Actions podem ser chamadas sem passar pela tela.
  */
 import { revalidatePath } from "next/cache";
-import { ApiError, getAluno, registrarGraduacao } from "@/lib/api";
+import { ApiError, getAluno, getModalidades, registrarGraduacao } from "@/lib/api";
 import {
   hojeIso,
   montarGraduacao,
@@ -44,7 +44,10 @@ export async function registrarGraduacaoDoAluno(
       return { tipo: "erro", mensagem: "Só Instrutor, Gestor ou Dono podem registrar graduações." };
     }
 
-    const erros = validarGraduacao(campos, hojeIso());
+    // Só modalidades ativas na escola, e o nível precisa existir na lista dela (ADMIN-04).
+    const modalidade = (await getModalidades()).find((m) => m.id === campos.modalidadeId);
+    const erros = validarGraduacao(campos, hojeIso(), modalidade?.niveis.length);
+    if (campos.modalidadeId && !modalidade) erros.modalidadeId = "Essa modalidade está desativada na escola.";
     if (temErrosGraduacao(erros)) return { tipo: "invalido", erros };
 
     const aluno = await getAluno(alunoId);

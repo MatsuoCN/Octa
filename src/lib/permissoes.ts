@@ -26,6 +26,7 @@ export const ACOES = [
   "fechar_caixa",
   "reabrir_caixa",
   // Administrativo
+  "configurar_modalidades",
   "gerenciar_usuarios",
   "importar_dados",
   "desfazer_importacao",

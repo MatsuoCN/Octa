@@ -28,7 +28,7 @@ type Busca =
 
 async function buscarPerfil(id: string): Promise<Busca> {
   try {
-    const [aluno, modalidades] = await Promise.all([getAluno(id), getModalidades()]);
+    const [aluno, modalidades] = await Promise.all([getAluno(id), getModalidades({ incluirDesativadas: true })]);
     return { tipo: "ok", aluno, modalidades };
   } catch (erro) {
     if (erro instanceof ApiError && erro.status === 404) return { tipo: "nao_encontrado" };

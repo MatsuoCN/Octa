@@ -13,6 +13,7 @@
  * passando `fonte: "api"` na chamada, sem mudar a variável global.
  */
 import * as mock from "@/lib/mockData";
+import { diaDaSemanaDaData } from "@/lib/horarioEscola";
 import type {
   Aluno,
   AtualizacaoAluno,
@@ -28,10 +29,12 @@ import type {
   Itinerancia,
   Lead,
   Modalidade,
+  NivelGraduacao,
   NovoAluno,
   Parcela,
   Plano,
   PublicacaoFeed,
+  RegistroChamada,
   SituacaoParcela,
   StatusAluno,
   Turma,
@@ -190,7 +193,58 @@ export const getUsuarioAtual = () =>
  * Cadastros base
  * ==================================================================== */
 
-export const getModalidades = () => resolver<Modalidade[]>({ endpoint: "/modalidades", mock: mock.modalidades });
+/** Modalidades desativadas na escola atual (ADMIN-04). */
+function modalidadesDesativadasNoMock(): Set<string> {
+  return new Set(porId(mock.escolas, mock.escolaAtualId, "escolas").modalidadesDesativadas ?? []);
+}
+
+/**
+ * Modalidades da escola atual. Por padrão só as ativas: é o que aparece na grade,
+ * nos filtros e na matrícula. Telas de histórico e o Administrativo pedem `incluirDesativadas`.
+ */
+export const getModalidades = ({ incluirDesativadas = false }: { incluirDesativadas?: boolean } = {}) =>
+  resolver<Modalidade[]>({
+    endpoint: "/modalidades",
+    params: incluirDesativadas ? { incluirDesativadas: "true" } : {},
+    mock: () => {
+      const desativadas = modalidadesDesativadasNoMock();
+      return incluirDesativadas ? mock.modalidades : mock.modalidades.filter((m) => !desativadas.has(m.id));
+    },
+  });
+
+/** Ids das modalidades desativadas na escola atual. */
+export const getModalidadesDesativadas = () =>
+  resolver<string[]>({ endpoint: "/modalidades/desativadas", mock: () => [...modalidadesDesativadasNoMock()] });
+
+/** Ativa ou desativa uma modalidade na escola atual (ADMIN-04). */
+export const definirModalidadeAtiva = (modalidadeId: string, ativa: boolean) =>
+  resolver<string[]>({
+    endpoint: `/modalidades/${modalidadeId}/ativa`,
+    method: "PUT",
+    body: { ativa },
+    mock: () => {
+      porId(mock.modalidades, modalidadeId, "modalidades");
+      const escola = porId(mock.escolas, mock.escolaAtualId, "escolas");
+      const desativadas = new Set(escola.modalidadesDesativadas ?? []);
+      if (ativa) desativadas.delete(modalidadeId);
+      else desativadas.add(modalidadeId);
+      escola.modalidadesDesativadas = [...desativadas];
+      return escola.modalidadesDesativadas;
+    },
+  });
+
+/** Troca a lista de níveis de graduação de uma modalidade (nome e ordem). */
+export const salvarNiveisDaModalidade = (modalidadeId: string, niveis: NivelGraduacao[]) =>
+  resolver<Modalidade>({
+    endpoint: `/modalidades/${modalidadeId}/niveis`,
+    method: "PUT",
+    body: niveis,
+    mock: () => {
+      const modalidade = porId(mock.modalidades, modalidadeId, "modalidades");
+      modalidade.niveis = niveis.map((n) => ({ ...n }));
+      return modalidade;
+    },
+  });
 
 export const getPlanos = () =>
   resolver<Plano[]>({ endpoint: "/planos", mock: () => mock.planos.filter((p) => p.ativo) });
@@ -372,19 +426,79 @@ export const getTurmas = (filtro: FiltroTurmas = {}) =>
   resolver<Turma[]>({
     endpoint: "/turmas",
     params: { ...filtro },
-    mock: () =>
-      mock.turmas
+    mock: () => {
+      // Turma de modalidade desativada na escola some da grade e do Início (ADMIN-04).
+      const desativadas = modalidadesDesativadasNoMock();
+      return mock.turmas
         .filter(
           (t) =>
+            !desativadas.has(t.modalidadeId) &&
             (!filtro.modalidadeId || t.modalidadeId === filtro.modalidadeId) &&
             (filtro.diaSemana === undefined || t.diaSemana === filtro.diaSemana) &&
             (!filtro.instrutorId || t.instrutorId === filtro.instrutorId),
         )
-        .sort((a, b) => a.diaSemana - b.diaSemana || a.horario.localeCompare(b.horario)),
+        .sort((a, b) => a.diaSemana - b.diaSemana || a.horario.localeCompare(b.horario));
+    },
   });
 
 export const getTurma = (id: string) =>
   resolver<Turma>({ endpoint: `/turmas/${id}`, mock: () => porId(mock.turmas, id, "turmas") });
+
+/* ======================================================================
+ * Chamadas
+ * ==================================================================== */
+
+/** Datas que já ganharam chamadas de exemplo no mock. */
+const datasComExemplo = new Set<string>();
+
+/**
+ * Só no mock: na primeira consulta de uma data, cria chamadas para as aulas da manhã
+ * (antes do meio-dia), com cerca de 70% de presença, como se a escola já tivesse feito.
+ * Serve para o Início mostrar aulas feitas e por fazer enquanto a TURMAS-05 não existe.
+ */
+function criarChamadasDeExemplo(data: string) {
+  if (datasComExemplo.has(data)) return;
+  datasComExemplo.add(data);
+
+  const dia = diaDaSemanaDaData(data);
+  for (const turma of mock.turmas) {
+    if (turma.diaSemana !== dia || turma.horario >= "12:00") continue;
+    if (mock.chamadas.some((c) => c.turmaId === turma.id && c.data === data)) continue;
+    mock.chamadas.push({
+      id: `cha-${data}-${turma.id}`,
+      turmaId: turma.id,
+      data,
+      instrutorId: turma.instrutorId,
+      presentes: Math.max(1, Math.round(turma.ocupacao * 0.7)),
+    });
+  }
+}
+
+/** Chamadas salvas numa data (AAAA-MM-DD). */
+export const getChamadasDoDia = (data: string) =>
+  resolver<RegistroChamada[]>({
+    endpoint: "/chamadas",
+    params: { data },
+    mock: () => {
+      criarChamadasDeExemplo(data);
+      return mock.chamadas.filter((c) => c.data === data);
+    },
+  });
+
+/** Salva (ou corrige) a chamada de uma turma numa data. Usada pela tela de chamada (TURMAS-05). */
+export const salvarChamada = (registro: Omit<RegistroChamada, "id">) =>
+  resolver<RegistroChamada>({
+    endpoint: "/chamadas",
+    method: "POST",
+    body: registro,
+    mock: () => {
+      const existente = mock.chamadas.find((c) => c.turmaId === registro.turmaId && c.data === registro.data);
+      if (existente) return Object.assign(existente, registro);
+      const nova = { id: `cha-${registro.data}-${registro.turmaId}`, ...registro };
+      mock.chamadas.push(nova);
+      return nova;
+    },
+  });
 
 /* ======================================================================
  * Contratos
@@ -457,8 +571,25 @@ export const getLeads = (etapa?: EtapaFunil) =>
  * Início, feed e itinerâncias
  * ==================================================================== */
 
-export const getIndicadoresInicio = () =>
-  resolver<IndicadoresInicio>({ endpoint: "/inicio/indicadores", mock: mock.indicadoresInicio });
+/**
+ * Indicadores do Início (INICIO-02) para uma data (AAAA-MM-DD, no fuso da escola).
+ * No mock, a presença de hoje sai das chamadas da data e dos matriculados nas turmas do dia,
+ * para bater com o bloco "Aulas de hoje"; o resto vem fixo do mockData.
+ */
+export const getIndicadoresInicio = (data: string) =>
+  resolver<IndicadoresInicio>({
+    endpoint: "/inicio/indicadores",
+    params: { data },
+    mock: () => {
+      criarChamadasDeExemplo(data);
+      const dia = diaDaSemanaDaData(data);
+      return {
+        ...mock.indicadoresInicio,
+        presencaHoje: mock.chamadas.filter((c) => c.data === data).reduce((soma, c) => soma + c.presentes, 0),
+        capacidadeHoje: mock.turmas.filter((t) => t.diaSemana === dia).reduce((soma, t) => soma + t.ocupacao, 0),
+      };
+    },
+  });
 
 export const getFeed = () =>
   resolver<PublicacaoFeed[]>({

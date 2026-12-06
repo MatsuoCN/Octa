@@ -29,7 +29,7 @@ export default function ChamadaPage({ params }: PageProps<"/turmas/[id]/chamada"
 
 async function Cabecalho({ params }: { params: PageProps<"/turmas/[id]/chamada">["params"] }) {
   const { id } = await params;
-  const [turma, modalidades] = await Promise.all([getTurma(id).catch(() => null), getModalidades().catch(() => [])]);
+  const [turma, modalidades] = await Promise.all([getTurma(id).catch(() => null), getModalidades({ incluirDesativadas: true }).catch(() => [])]);
   if (!turma) return <PageHeader titulo="Turma não encontrada" />;
 
   const modalidade = modalidades.find((m) => m.id === turma.modalidadeId);

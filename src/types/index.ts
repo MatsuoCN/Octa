@@ -348,6 +348,9 @@ export type TipoPublicacao = "noticia" | "aviso" | "evento" | "feriado" | "itine
 
 export interface PublicacaoFeed {
   id: Id;
+  ativo?: boolean;
+  /** Agendada: antes desta data não aparece. */
+  publicarEm?: string;
   tipo: TipoPublicacao;
   titulo: string;
   texto: string;

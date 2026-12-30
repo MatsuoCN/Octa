@@ -6,7 +6,7 @@ import { BOTAO } from "@/components/ui/Botao";
 import { CampoSelecao, CampoTexto } from "@/components/ui/Campo";
 import { Janela } from "@/components/ui/Janela";
 import { CADASTROS, type CampoCadastro, type ItemCadastro } from "@/lib/cadastros";
-import { alternar, salvar } from "./actions";
+import { alternar, remover, salvar } from "./actions";
 
 export type Opcoes = Record<string, { valor: string; rotulo: string }[]>;
 
@@ -84,6 +84,22 @@ export function TelaCadastro({ nome, itens, opcoes = {}, podeMudar }: Props) {
                   >
                     {item.ativo === false ? "Ativar" : "Desativar"}
                   </button>
+                  {cadastro.removivel && (
+                    <button
+                      type="button"
+                      disabled={salvando}
+                      className={BOTAO.secundario}
+                      onClick={() => {
+                        if (!window.confirm(`Remover "${cadastro.nomeDo(item)}"?`)) return;
+                        iniciar(async () => {
+                          const r = await remover(item.id);
+                          setErro(r.ok ? null : r.mensagem);
+                        });
+                      }}
+                    >
+                      Remover
+                    </button>
+                  )}
                 </>
               )}
             </li>

@@ -29,6 +29,8 @@ export interface Cadastro {
   aviso?: string;
   /** true: quem não tem a permissão nem vê a lista. */
   restrito?: boolean;
+  /** true: tem "Remover" além de "Desativar". */
+  removivel?: boolean;
   /** Valores de um item recém-criado. */
   padrao?: Record<string, unknown>;
 }
@@ -37,6 +39,38 @@ export const moeda = (v: unknown) => Number(v).toLocaleString("pt-BR", { style: 
 export const positivo = (v: unknown) => Number(v) > 0;
 
 export const CADASTROS = {
+  feed: {
+    titulo: "Feed (Notícias)",
+    descricao: "Publicações do Início e do app do aluno.",
+    singular: "publicação",
+    permissao: "configurar_modalidades",
+    padrao: { autorId: "usr-rafael" },
+    removivel: true,
+    campos: [
+      {
+        nome: "tipo",
+        rotulo: "Tipo",
+        tipo: "selecao",
+        opcoes: [
+          { valor: "noticia", rotulo: "Notícia" },
+          { valor: "aviso", rotulo: "Aviso" },
+          { valor: "evento", rotulo: "Evento" },
+          { valor: "feriado", rotulo: "Feriado" },
+          { valor: "itinerancia", rotulo: "Itinerância" },
+        ],
+      },
+      { nome: "titulo", rotulo: "Título", tipo: "texto" },
+      { nome: "texto", rotulo: "Texto", tipo: "area" },
+      { nome: "data", rotulo: "Data", tipo: "data" },
+      { nome: "publicarEm", rotulo: "Agendar publicação para", tipo: "data", opcional: true },
+    ],
+    nomeDo: (i) => String(i.titulo),
+    resumo: (i) => {
+      const br = (d: unknown) => String(d).split("-").reverse().join("/");
+      return `${i.tipo} · ${br(i.data)}${i.publicarEm ? ` · agendada para ${br(i.publicarEm)}` : ""}`;
+    },
+  },
+
   metas: {
     titulo: "Metas",
     descricao: "Os números combinados para cada mês. O progresso aparece no Início.",

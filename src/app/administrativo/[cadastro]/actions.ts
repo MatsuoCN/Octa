@@ -1,7 +1,7 @@
 "use server";
 
 import { executar } from "@/lib/acoes";
-import { alternarCadastro, salvarCadastro } from "@/lib/api";
+import { alternarCadastro, removerPublicacao, salvarCadastro } from "@/lib/api";
 import { CADASTROS, type ItemCadastro } from "@/lib/cadastros";
 
 export async function salvar(nome: string, dados: Record<string, unknown> & { id?: string }) {
@@ -18,5 +18,11 @@ export async function alternar(nome: string, id: string) {
   if (!cadastro) return { ok: false as const, mensagem: "Cadastro desconhecido." };
   return executar(cadastro.permissao, async () => {
     await alternarCadastro(nome, id);
+  });
+}
+
+export async function remover(id: string) {
+  return executar(CADASTROS.feed.permissao, async () => {
+    await removerPublicacao(id);
   });
 }

@@ -861,7 +861,10 @@ export const getIndicadoresInicio = (data: string) =>
 export const getFeed = () =>
   resolver<PublicacaoFeed[]>({
     endpoint: "/feed",
-    mock: () => [...mock.feed].sort((a, b) => a.data.localeCompare(b.data)),
+    mock: () => {
+      const hoje = new Date().toISOString().slice(0, 10);
+      return mock.feed.filter((p) => p.ativo !== false && (p.publicarEm ?? "") <= hoje).sort((a, b) => a.data.localeCompare(b.data));
+    },
   });
 
 export const getItinerancias = () => resolver<Itinerancia[]>({ endpoint: "/itinerancias", mock: mock.itinerancias });
@@ -1294,6 +1297,8 @@ export const marcarConferido = (alunoId: string) =>
 
 /** Onde cada cadastro mora no mock. */
 const COLECOES: Record<string, () => ItemCadastro[]> = {
+  feed: () => mock.feed as unknown as ItemCadastro[],
+
   metas: () => mock.metas as unknown as ItemCadastro[],
 
   cupons: () => mock.cupons as unknown as ItemCadastro[],
@@ -1420,6 +1425,17 @@ export const contratarServico = (alunoId: string, servicoId: string) =>
         data: mock.DATA_REFERENCIA,
         valor: servico.valor,
       });
+      return null;
+    },
+  });
+
+/** Remove uma publicação do feed (ADMIN-14). */
+export const removerPublicacao = (id: string) =>
+  resolver<null>({
+    endpoint: `/feed/${id}`,
+    method: "DELETE",
+    mock: () => {
+      mock.feed.splice(mock.feed.indexOf(porId(mock.feed, id, "feed")), 1);
       return null;
     },
   });

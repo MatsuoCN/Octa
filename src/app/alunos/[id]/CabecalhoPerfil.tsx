@@ -1,4 +1,5 @@
-import { Ban, ChevronDown, Lock, MessageCircle } from "lucide-react";
+import { Lock, MessageCircle } from "lucide-react";
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { SePuder } from "@/components/Permissao";
 import { Avatar } from "@/components/ui/Avatar";
@@ -83,45 +84,13 @@ function AcoesPerfil({ aluno }: { aluno: Aluno }) {
         </button>
       )}
 
-      <MaisAcoes />
+      <SePuder acao="editar_aluno">
+        <Link href={`/alunos/${aluno.id}/contratos`} className={CLASSE_BOTAO}>
+          <Lock className="size-4" aria-hidden />
+          Trancar ou encerrar
+        </Link>
+      </SePuder>
     </div>
-  );
-}
-
-/** Menu "Mais ações". Usa <details>, que abre e fecha sem JavaScript. */
-function MaisAcoes() {
-  return (
-    <details className="group relative">
-      <summary className={`${CLASSE_BOTAO} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}>
-        Mais ações
-        <ChevronDown className="size-4 transition-transform group-open:rotate-180" aria-hidden />
-      </summary>
-      <ul className="absolute right-0 z-20 mt-2 w-56 rounded-xl border border-line bg-surface p-1 shadow-lg">
-        {/* TODO(ALUNOS-11): ligar trancar e encerrar. */}
-        <ItemMenu icone={<Lock className="size-4" aria-hidden />}>Trancar matrícula</ItemMenu>
-        <ItemMenu icone={<Ban className="size-4" aria-hidden />} perigo>
-          Encerrar matrícula
-        </ItemMenu>
-      </ul>
-    </details>
-  );
-}
-
-function ItemMenu({ icone, perigo = false, children }: { icone: ReactNode; perigo?: boolean; children: ReactNode }) {
-  return (
-    <li>
-      <button
-        type="button"
-        disabled
-        title="Chega com trancar e encerrar matrícula (ALUNOS-11)"
-        className={`flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-left text-sm disabled:cursor-not-allowed disabled:opacity-60 ${
-          perigo ? "text-accent" : ""
-        }`}
-      >
-        {icone}
-        {children}
-      </button>
-    </li>
   );
 }
 

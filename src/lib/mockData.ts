@@ -590,3 +590,16 @@ export const servicosContratados: ItemDoAluno[] = [
 export const motivos = motivosEncerramento.map((nome, i) => ({ id: `mot-${i + 1}`, nome, ativo: true }));
 
 export const formasAceitas: Record<FormaPagamento, boolean> = { pix: true, cartao_recorrente: true, dinheiro: true, maquininha: true };
+
+export const modelosContrato = [
+  {
+    id: "mensal",
+    nome: "Contrato mensal",
+    texto: "CONTRATO DE PRESTAÇÃO DE SERVIÇOS\n\n{escola} e {nome}, CPF {cpf}, combinam o plano {plano}, de vigência {vigencia}, no valor de {valor} por mês, com vencimento em {vencimento}.\n\nO cancelamento pode ser pedido a qualquer momento na recepção.",
+  },
+  {
+    id: "anual",
+    nome: "Contrato anual",
+    texto: "CONTRATO ANUAL\n\n{escola} e {nome}, CPF {cpf}, combinam o plano {plano} por 12 meses, em 12 parcelas de {valor}, com vencimento em {vencimento}.",
+  },
+];

@@ -1330,3 +1330,22 @@ export const salvarFormaAceita = (forma: FormaPagamento, aceita: boolean) =>
       return null;
     },
   });
+
+/* ---------- Modelos de texto (ADMIN-03 e ADMIN-12) ---------- */
+
+export const getModelosContrato = () =>
+  resolver<{ id: string; nome: string; texto: string }[]>({
+    endpoint: "/modelos-contrato",
+    mock: () => structuredClone(mock.modelosContrato),
+  });
+
+export const salvarModeloContrato = (id: string, texto: string) =>
+  resolver<null>({
+    endpoint: `/modelos-contrato/${id}`,
+    method: "PUT",
+    body: { texto },
+    mock: () => {
+      porId(mock.modelosContrato, id, "modelos-contrato").texto = texto;
+      return null;
+    },
+  });

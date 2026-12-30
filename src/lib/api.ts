@@ -269,7 +269,10 @@ export const getPlanos = ({ todos = false }: { todos?: boolean } = {}) =>
 export const getInstrutores = () => resolver<Instrutor[]>({ endpoint: "/instrutores", mock: mock.instrutores });
 
 export const getMotivosEncerramento = () =>
-  resolver<string[]>({ endpoint: "/motivos-encerramento", mock: mock.motivosEncerramento });
+  resolver<string[]>({
+    endpoint: "/motivos-encerramento",
+    mock: () => mock.motivos.filter((m) => m.ativo).map((m) => m.nome),
+  });
 
 /* ======================================================================
  * Alunos
@@ -1269,6 +1272,8 @@ export const marcarConferido = (alunoId: string) =>
 
 /** Onde cada cadastro mora no mock. */
 const COLECOES: Record<string, () => ItemCadastro[]> = {
+  motivos: () => mock.motivos as unknown as ItemCadastro[],
+
   salas: () => mock.salas as unknown as ItemCadastro[],
 
   planos: () => mock.planos as unknown as ItemCadastro[],

@@ -585,3 +585,5 @@ export const servicosContratados: ItemDoAluno[] = [
   { id: "srv-1", alunoId: "alu-01", descricao: "Aula particular de Arco e Flecha", data: "2026-09-28", valor: 120 },
   { id: "srv-2", alunoId: "alu-03", descricao: "Exame de graduação", data: "2026-10-03", valor: 90 },
 ];
+
+export const motivos = motivosEncerramento.map((nome, i) => ({ id: `mot-${i + 1}`, nome, ativo: true }));

@@ -33,6 +33,17 @@ export const moeda = (v: unknown) => Number(v).toLocaleString("pt-BR", { style: 
 export const positivo = (v: unknown) => Number(v) > 0;
 
 export const CADASTROS = {
+  motivos: {
+    titulo: "Motivos de encerramento",
+    descricao: "Lista fechada de motivos, para saber por que os alunos saem.",
+    singular: "motivo",
+    permissao: "configurar_modalidades",
+    aviso: "Motivo nunca é excluído, só desativado: os encerramentos antigos continuam com ele.",
+    campos: [{ nome: "nome", rotulo: "Motivo", tipo: "texto" }],
+    nomeDo: (i) => String(i.nome),
+    resumo: () => "Aparece ao encerrar a matrícula",
+  },
+
   salas: {
     titulo: "Local: salas e tatames",
     descricao: "Espaços onde as turmas acontecem.",

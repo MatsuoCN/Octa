@@ -1,4 +1,7 @@
 import { Suspense, type ReactNode } from "react";
+import Link from "next/link";
+import { Download } from "lucide-react";
+import { BOTAO } from "@/components/ui/Botao";
 import { PageHeader } from "@/components/PageHeader";
 import { ExigePermissao } from "@/components/Permissao";
 import { LancarPagamento } from "@/components/LancarPagamento";
@@ -38,7 +41,15 @@ async function Cabecalho() {
   return (
     <PageHeader
       titulo={`Financeiro · ${formatarMesAno(data)}`}
-      acoes={pode(perfil, "lancar_pagamento") && <LancarPagamento parcelas={parcelas} formas={formas} />}
+      acoes={
+        <>
+          <Link href="/financeiro/parcelas" className={BOTAO.secundario}>
+            <Download className="size-4" aria-hidden />
+            Exportar
+          </Link>
+          {pode(perfil, "lancar_pagamento") && <LancarPagamento parcelas={parcelas} formas={formas} />}
+        </>
+      }
     />
   );
 }

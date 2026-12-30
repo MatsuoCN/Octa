@@ -52,22 +52,8 @@ async function Conteudo({ params }: { params: PageProps<"/alunos/[id]/contratos"
     .sort()[0];
   const ativas = await getModalidades().catch(() => []);
 
-  return (
-    <div className="flex flex-col gap-4">
-      {vigente && d.podeTrocarPlano && (
-        <TrocarPlano
-          alunoId={id}
-          valorAtual={vigente.valorMensal}
-          planoAtualId={vigente.planoId}
-          modalidadeIds={vigente.modalidadeIds}
-          dias={diasAte(d.hoje, proxima ?? vencimentos(d.hoje, vigente.diaVencimento, 1)[0])}
-          planos={d.planos.filter((p) => p.ativo)}
-          modalidades={ativas.map((m) => ({ id: m.id, nome: m.nome }))}
-        />
-      )}
-      {atual && d.podeEditar && <SituacaoContrato alunoId={id} trancado={atual.status === "trancado"} motivos={motivos} hoje={d.hoje} />}
-    <ul className="flex flex-col gap-4">
-      {[...d.contratos].reverse().map((c) => (
+  const encerrados = d.contratos.filter((c) => c.status === "encerrado");
+  const cartao = (c: (typeof d.contratos)[number]) => (
         <li key={c.id} className="rounded-xl border border-line bg-surface p-4">
           <p className="flex flex-wrap items-center gap-2">
             <span className="font-display text-lg font-bold">Contrato {c.numero}</span>
@@ -95,8 +81,33 @@ async function Conteudo({ params }: { params: PageProps<"/alunos/[id]/contratos"
             ))}
           </ol>
         </li>
-      ))}
+      );
+
+  return (
+    <div className="flex flex-col gap-4">
+      {vigente && d.podeTrocarPlano && (
+        <TrocarPlano
+          alunoId={id}
+          valorAtual={vigente.valorMensal}
+          planoAtualId={vigente.planoId}
+          modalidadeIds={vigente.modalidadeIds}
+          dias={diasAte(d.hoje, proxima ?? vencimentos(d.hoje, vigente.diaVencimento, 1)[0])}
+          planos={d.planos.filter((p) => p.ativo)}
+          modalidades={ativas.map((m) => ({ id: m.id, nome: m.nome }))}
+        />
+      )}
+      {atual && d.podeEditar && <SituacaoContrato alunoId={id} trancado={atual.status === "trancado"} motivos={motivos} hoje={d.hoje} />}
+    <ul className="flex flex-col gap-4">
+      {d.contratos.filter((c) => c.status !== "encerrado").map(cartao)}
     </ul>
+      {encerrados.length > 0 && (
+        <details>
+          <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold">
+            Contratos encerrados ({encerrados.length})
+          </summary>
+          <ul className="flex flex-col gap-4">{[...encerrados].reverse().map(cartao)}</ul>
+        </details>
+      )}
     </div>
   );
 }

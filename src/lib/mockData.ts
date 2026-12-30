@@ -145,9 +145,9 @@ export const ceps: EnderecoPorCep[] = [
 /* ---------- Salas ---------- */
 
 export const salas: Sala[] = [
-  { id: "sal-1", nome: "Pátio", capacidade: 30, ativa: true },
-  { id: "sal-2", nome: "Sala 2", capacidade: 20, ativa: true },
-  { id: "sal-3", nome: "Tatame 1", capacidade: 20, ativa: true },
+  { id: "sal-1", nome: "Pátio", capacidade: 30, ativo: true },
+  { id: "sal-2", nome: "Sala 2", capacidade: 20, ativo: true },
+  { id: "sal-3", nome: "Tatame 1", capacidade: 20, ativo: true },
 ];
 
 /* ---------- Chamadas ---------- */

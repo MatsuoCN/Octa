@@ -76,7 +76,7 @@ export interface Sala {
   id: Id;
   nome: string;
   capacidade: number;
-  ativa: boolean;
+  ativo: boolean;
 }
 
 export interface Instrutor {

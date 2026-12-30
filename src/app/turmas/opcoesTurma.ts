@@ -6,7 +6,7 @@ export async function buscarOpcoesTurma() {
   return {
     modalidades: modalidades.map((m) => ({ valor: m.id, rotulo: m.nome })),
     instrutores: instrutores.map((i) => ({ valor: i.id, rotulo: i.nome })),
-    salas: salas.filter((s) => s.ativa).map((s) => ({ valor: s.nome, rotulo: s.nome })),
+    salas: salas.filter((s) => s.ativo).map((s) => ({ valor: s.nome, rotulo: s.nome })),
     turmas,
   };
 }

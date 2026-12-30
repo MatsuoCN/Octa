@@ -33,6 +33,20 @@ export const moeda = (v: unknown) => Number(v).toLocaleString("pt-BR", { style: 
 export const positivo = (v: unknown) => Number(v) > 0;
 
 export const CADASTROS = {
+  salas: {
+    titulo: "Local: salas e tatames",
+    descricao: "Espaços onde as turmas acontecem.",
+    singular: "sala",
+    permissao: "configurar_modalidades",
+    campos: [
+      { nome: "nome", rotulo: "Nome", tipo: "texto" },
+      { nome: "capacidade", rotulo: "Capacidade", tipo: "numero" },
+    ],
+    nomeDo: (i) => String(i.nome),
+    resumo: (i) => `${i.capacidade} pessoas`,
+    validar: (i) => (positivo(i.capacidade) ? undefined : "A capacidade precisa ser maior que zero."),
+  },
+
   planos: {
     titulo: "Planos",
     descricao: "Mensalidades usadas na matrícula e na troca de plano.",

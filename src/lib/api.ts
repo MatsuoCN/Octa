@@ -7,7 +7,8 @@
  * Variáveis de ambiente (ver `.env.example`):
  *   NEXT_PUBLIC_DATA_SOURCE   "mock" (padrão) ou "api"
  *   NEXT_PUBLIC_API_URL       URL base do backend, ex.: http://localhost:8080/api
- *   NEXT_PUBLIC_MOCK_DELAY_MS atraso artificial no modo mock, para testar estados de carregamento (padrão 0)
+ *   NEXT_PUBLIC_MOCK_DELAY_MS atraso artificial no modo mock, para ver os carregamentos (padrão 800)
+ *   NEXT_PUBLIC_MOCK_ERROR    "1" simula falha em toda chamada ao mock, para testar as telas de erro
  *
  * Quando um endpoint do backend ficar pronto antes dos outros, dá para ligá-lo sozinho
  * passando `fonte: "api"` na chamada, sem mudar a variável global.
@@ -52,7 +53,9 @@ export const FONTE_PADRAO: FonteDados =
   process.env.NEXT_PUBLIC_DATA_SOURCE === "api" ? "api" : "mock";
 
 const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "").replace(/\/+$/, "");
-const MOCK_DELAY_MS = Number(process.env.NEXT_PUBLIC_MOCK_DELAY_MS ?? 0) || 0;
+const atraso = Number(process.env.NEXT_PUBLIC_MOCK_DELAY_MS || 800);
+const MOCK_DELAY_MS = Number.isFinite(atraso) && atraso > 0 ? atraso : 0;
+const MOCK_ERROR = ["1", "true"].includes(process.env.NEXT_PUBLIC_MOCK_ERROR ?? "");
 
 type Primitivo = string | number | boolean;
 type Params = Record<string, Primitivo | Primitivo[] | null | undefined>;
@@ -100,9 +103,12 @@ export async function resolver<T>(opts: ResolverOptions<T>): Promise<T> {
   return fonte === "mock" ? resolverMock(opts) : resolverApi(opts);
 }
 
-async function resolverMock<T>({ mock: valor }: ResolverOptions<T>): Promise<T> {
+async function resolverMock<T>({ mock: valor, endpoint }: ResolverOptions<T>): Promise<T> {
   if (MOCK_DELAY_MS > 0) {
     await new Promise((r) => setTimeout(r, MOCK_DELAY_MS));
+  }
+  if (MOCK_ERROR) {
+    throw new ApiError("Erro simulado: não foi possível falar com o servidor. Tente de novo.", 500, endpoint);
   }
   const dado = typeof valor === "function" ? (valor as () => T)() : valor;
   return structuredClone(dado);

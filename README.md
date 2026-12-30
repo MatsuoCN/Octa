@@ -49,7 +49,8 @@ export const getAlunos = (filtro: FiltroAlunos = {}) =>
 |---|---|---|
 | `NEXT_PUBLIC_DATA_SOURCE` | `mock` (padrão) ou `api` | De onde vêm os dados |
 | `NEXT_PUBLIC_API_URL` | ex.: `http://localhost:8080/api` | URL base do backend |
-| `NEXT_PUBLIC_MOCK_DELAY_MS` | ex.: `600` | Atraso no mock, para testar carregamento |
+| `NEXT_PUBLIC_MOCK_DELAY_MS` | padrão `800` | Atraso no mock, para ver os carregamentos |
+| `NEXT_PUBLIC_MOCK_ERROR` | `1` para ligar | Simula erro no mock, para testar as telas de erro |
 
 Para ligar só um endpoint que já está pronto no backend, sem trocar o resto:
 

@@ -1274,6 +1274,8 @@ export const marcarConferido = (alunoId: string) =>
 
 /** Onde cada cadastro mora no mock. */
 const COLECOES: Record<string, () => ItemCadastro[]> = {
+  servicos: () => mock.catalogoServicos as unknown as ItemCadastro[],
+
   usuarios: () => mock.usuarios as unknown as ItemCadastro[],
 
   motivos: () => mock.motivos as unknown as ItemCadastro[],
@@ -1374,6 +1376,26 @@ export const salvarPermissao = (perfil: PerfilAcesso, acao: Acao, permitido: boo
     body: { permitido },
     mock: () => {
       definirPermissao(perfil, acao, permitido);
+      return null;
+    },
+  });
+
+/** Registra no aluno um serviço do catálogo (ADMIN-10 / ALUNOS-14). */
+export const contratarServico = (alunoId: string, servicoId: string) =>
+  resolver<null>({
+    endpoint: `/alunos/${alunoId}/servicos`,
+    method: "POST",
+    body: { servicoId },
+    mock: () => {
+      porId(mock.alunos, alunoId, "alunos");
+      const servico = porId(mock.catalogoServicos, servicoId, "servicos");
+      mock.servicosContratados.push({
+        id: `srv-${Date.now().toString(36)}`,
+        alunoId,
+        descricao: servico.nome,
+        data: mock.DATA_REFERENCIA,
+        valor: servico.valor,
+      });
       return null;
     },
   });

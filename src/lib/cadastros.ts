@@ -37,6 +37,27 @@ export const moeda = (v: unknown) => Number(v).toLocaleString("pt-BR", { style: 
 export const positivo = (v: unknown) => Number(v) > 0;
 
 export const CADASTROS = {
+  servicos: {
+    titulo: "Serviços",
+    descricao: "Aula particular e cursos vendidos à parte.",
+    singular: "serviço",
+    permissao: "configurar_modalidades",
+    campos: [
+      { nome: "nome", rotulo: "Nome", tipo: "texto" },
+      {
+        nome: "tipo",
+        rotulo: "Tipo",
+        tipo: "selecao",
+        opcoes: ["Aula particular", "Curso intensivo", "Curso terapêutico"].map((v) => ({ valor: v, rotulo: v })),
+      },
+      { nome: "valor", rotulo: "Valor (R$)", tipo: "numero" },
+      { nome: "duracaoMinutos", rotulo: "Duração (minutos)", tipo: "numero" },
+    ],
+    nomeDo: (i) => String(i.nome),
+    resumo: (i) => `${i.tipo} · ${moeda(i.valor)} · ${i.duracaoMinutos} min`,
+    validar: (i) => (positivo(i.valor) && positivo(i.duracaoMinutos) ? undefined : "Valor e duração precisam ser maiores que zero."),
+  },
+
   usuarios: {
     titulo: "Usuários",
     descricao: "A equipe da escola e o perfil de cada um. O envio do convite por e-mail entra depois.",

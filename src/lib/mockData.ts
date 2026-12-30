@@ -604,3 +604,9 @@ export const modelosContrato = [
     texto: "CONTRATO ANUAL\n\n{escola} e {nome}, CPF {cpf}, combinam o plano {plano} por 12 meses, em 12 parcelas de {valor}, com vencimento em {vencimento}.",
   },
 ];
+
+export const catalogoServicos = [
+  { id: "cat-1", nome: "Aula particular", tipo: "Aula particular", valor: 120, duracaoMinutos: 60, ativo: true },
+  { id: "cat-2", nome: "Curso intensivo de fim de semana", tipo: "Curso intensivo", valor: 280, duracaoMinutos: 480, ativo: true },
+  { id: "cat-3", nome: "Curso terapêutico", tipo: "Curso terapêutico", valor: 160, duracaoMinutos: 90, ativo: true },
+];

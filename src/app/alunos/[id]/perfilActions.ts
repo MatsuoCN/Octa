@@ -1,7 +1,7 @@
 "use server";
 
 import { executar } from "@/lib/acoes";
-import { concederCredito, marcarConferido, salvarNotasDoAluno } from "@/lib/api";
+import { concederCredito, contratarServico, marcarConferido, salvarNotasDoAluno } from "@/lib/api";
 
 export async function salvarNotas(alunoId: string, dados: { observacoes?: string; documento?: string }) {
   return executar("editar_aluno", async () => {
@@ -18,5 +18,11 @@ export async function darCredito(alunoId: string, valor: number) {
 export async function conferir(alunoId: string) {
   return executar("editar_aluno", async () => {
     await marcarConferido(alunoId);
+  });
+}
+
+export async function adicionarServico(alunoId: string, servicoId: string) {
+  return executar("editar_aluno", async () => {
+    await contratarServico(alunoId, servicoId);
   });
 }

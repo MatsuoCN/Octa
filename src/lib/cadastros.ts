@@ -37,6 +37,37 @@ export const moeda = (v: unknown) => Number(v).toLocaleString("pt-BR", { style: 
 export const positivo = (v: unknown) => Number(v) > 0;
 
 export const CADASTROS = {
+  cupons: {
+    titulo: "Cupom de desconto",
+    descricao: "Descontos com regra, sem ajuste manual no valor.",
+    singular: "cupom",
+    permissao: "configurar_modalidades",
+    padrao: { usos: 0, planoIds: [] },
+    campos: [
+      { nome: "codigo", rotulo: "Código", tipo: "texto" },
+      {
+        nome: "tipo",
+        rotulo: "Tipo",
+        tipo: "selecao",
+        opcoes: [
+          { valor: "percentual", rotulo: "Percentual (%)" },
+          { valor: "fixo", rotulo: "Valor fixo (R$)" },
+        ],
+      },
+      { nome: "valor", rotulo: "Desconto", tipo: "numero" },
+      { nome: "validade", rotulo: "Validade", tipo: "data" },
+      { nome: "limite", rotulo: "Limite de usos", tipo: "numero" },
+      { nome: "planoIds", rotulo: "Planos em que vale (nenhum = todos)", tipo: "varios", opcional: true },
+    ],
+    nomeDo: (i) => String(i.codigo),
+    resumo: (i) =>
+      `${i.tipo === "percentual" ? `${i.valor}%` : moeda(i.valor)} · vale até ${String(i.validade).split("-").reverse().join("/")} · usado ${i.usos} de ${i.limite}`,
+    validar: (i) => {
+      if (!positivo(i.valor) || !positivo(i.limite)) return "Desconto e limite precisam ser maiores que zero.";
+      return i.tipo === "percentual" && Number(i.valor) > 100 ? "O percentual vai até 100." : undefined;
+    },
+  },
+
   servicos: {
     titulo: "Serviços",
     descricao: "Aula particular e cursos vendidos à parte.",

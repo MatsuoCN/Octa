@@ -16,6 +16,7 @@
 import * as mock from "@/lib/mockData";
 import { CADASTROS, type ItemCadastro } from "@/lib/cadastros";
 import { diasAte, MENSALIDADES, proporcional, vencimentos } from "@/lib/contratos";
+import { aplicarCupom } from "@/lib/cupons";
 import { diaDaSemanaDaData } from "@/lib/horarioEscola";
 import { definirPermissao, type Acao } from "@/lib/permissoes";
 import type {
@@ -977,7 +978,18 @@ export interface NovoContrato {
   turmaIds: string[];
   diaVencimento: number;
   formaPagamento: FormaPagamento;
+  cupom?: string;
 }
+
+/** Valor mensal com o cupom, ou o motivo da recusa. */
+export const simularCupom = (codigo: string, planoId: string) =>
+  resolver<ReturnType<typeof aplicarCupom>>({
+    endpoint: "/cupons/simular",
+    params: { codigo, planoId },
+    mock: () => aplicarCupom(cupomPorCodigo(codigo), planoId, porId(mock.planos, planoId, "planos").valorMensal, mock.DATA_REFERENCIA),
+  });
+
+const cupomPorCodigo = (codigo: string) => mock.cupons.find((c) => c.codigo.toUpperCase() === codigo.trim().toUpperCase());
 
 const rotuloDoMes = (data: string) =>
   `Mensalidade ${["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"][Number(data.slice(5, 7)) - 1]}/${data.slice(2, 4)}`;
@@ -1017,19 +1029,27 @@ export const criarContrato = (dados: NovoContrato) =>
 
       const hoje = mock.DATA_REFERENCIA;
       const datas = vencimentos(hoje, dados.diaVencimento, MENSALIDADES[plano.vigencia]);
+      let valorMensal = plano.valorMensal;
+      if (dados.cupom?.trim()) {
+        const cupom = cupomPorCodigo(dados.cupom);
+        const r = aplicarCupom(cupom, plano.id, valorMensal, hoje);
+        if (!r.ok) throw erro(r.mensagem);
+        valorMensal = r.valor;
+        cupom!.usos += 1;
+      }
       const contrato: Contrato = {
         id: `ctr-${Date.now().toString(36)}`,
         numero: `${hoje.slice(0, 4)}-${String(mock.contratos.length + 100).padStart(4, "0")}`,
         alunoId: aluno.id,
         planoId: plano.id,
         modalidadeIds: dados.modalidadeIds,
-        valorMensal: plano.valorMensal,
+        valorMensal,
         diaVencimento: dados.diaVencimento,
         inicio: hoje,
         fim: plano.vigencia === "mensal" ? null : datas[datas.length - 1],
         status: "ativo",
         formaPagamento: dados.formaPagamento,
-        versoes: [{ versao: 1, data: hoje, descricao: "Contrato inicial", planoId: plano.id, valorMensal: plano.valorMensal }],
+        versoes: [{ versao: 1, data: hoje, descricao: "Contrato inicial", planoId: plano.id, valorMensal }],
       };
       mock.contratos.push(contrato);
       criarParcelas(contrato, datas);
@@ -1274,6 +1294,8 @@ export const marcarConferido = (alunoId: string) =>
 
 /** Onde cada cadastro mora no mock. */
 const COLECOES: Record<string, () => ItemCadastro[]> = {
+  cupons: () => mock.cupons as unknown as ItemCadastro[],
+
   servicos: () => mock.catalogoServicos as unknown as ItemCadastro[],
 
   usuarios: () => mock.usuarios as unknown as ItemCadastro[],

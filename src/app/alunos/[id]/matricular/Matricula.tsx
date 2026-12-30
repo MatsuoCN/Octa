@@ -4,13 +4,13 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { SeletorTurmas } from "@/components/SeletorTurmas";
 import { BOTAO } from "@/components/ui/Botao";
-import { CampoSelecao } from "@/components/ui/Campo";
+import { CampoSelecao, CampoTexto } from "@/components/ui/Campo";
 import { MENSALIDADES, vencimentos } from "@/lib/contratos";
 import { FORMAS } from "@/lib/financeiro";
 import { formatarData, formatarMoeda } from "@/lib/formatadores";
 import { DIAS_SEMANA } from "@/lib/turmas";
 import type { FormaPagamento, Plano, Turma } from "@/types";
-import { matricular } from "./actions";
+import { conferirCupom, matricular } from "./actions";
 
 const ETAPAS = ["Plano", "Modalidades", "Turmas", "Pagamento", "Resumo"];
 
@@ -32,6 +32,8 @@ export function Matricula({ alunoId, hoje, planos, modalidades, turmas, formas }
   const [dia, setDia] = useState("");
   const [forma, setForma] = useState("");
   const [erro, setErro] = useState<string | null>(null);
+  const [cupom, setCupom] = useState("");
+  const [resultado, setResultado] = useState<Awaited<ReturnType<typeof conferirCupom>> | null>(null);
   const [salvando, iniciar] = useTransition();
   const plano = planos.find((p) => p.id === planoId);
   const datas = plano && dia ? vencimentos(hoje, Number(dia), MENSALIDADES[plano.vigencia]) : [];
@@ -46,6 +48,7 @@ export function Matricula({ alunoId, hoje, planos, modalidades, turmas, formas }
         turmaIds: ids.filter((id) => mods.includes(turmas.find((t) => t.id === id)?.modalidadeId ?? "")),
         diaVencimento: Number(dia),
         formaPagamento: forma as FormaPagamento,
+        cupom,
       });
       if (!r.ok) return setErro(r.mensagem);
       router.push(`/alunos/${alunoId}/financeiro`);
@@ -126,6 +129,28 @@ export function Matricula({ alunoId, hoje, planos, modalidades, turmas, formas }
       )}
 
       {etapa === 4 && plano && (
+        <>
+        <div className="flex flex-wrap items-end gap-2">
+          <CampoTexto
+            id="cupom"
+            rotulo="Cupom"
+            opcional
+            value={cupom}
+            onChange={(e) => {
+              setCupom(e.target.value);
+              setResultado(null);
+              setErro(null);
+            }}
+          />
+          <button type="button" className={BOTAO.secundario} disabled={!cupom.trim()} onClick={() => iniciar(async () => setResultado(await conferirCupom(cupom, planoId)))}>
+            Aplicar
+          </button>
+        </div>
+        {resultado && (
+          <p role="status" className={`text-sm ${resultado.ok ? "text-ok" : "text-accent"}`}>
+            {resultado.ok ? `Com o cupom: ${formatarMoeda(resultado.valor)} por mês.` : resultado.mensagem}
+          </p>
+        )}
         <dl className="rounded-xl border border-line bg-surface p-4">
           <dt className="text-sm text-muted">Valor mensal</dt>
           <dd className="font-semibold">
@@ -147,6 +172,7 @@ export function Matricula({ alunoId, hoje, planos, modalidades, turmas, formas }
               ))}
           </dd>
         </dl>
+        </>
       )}
 
       {erro && (

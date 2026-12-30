@@ -35,6 +35,7 @@ import type {
   ItemDoAluno,
   FormaPagamento,
 } from "@/types";
+import type { Cupom } from "@/lib/cupons";
 
 /** Data de referência dos mocks. Mantém os dados coerentes entre si (vencimentos, atrasos). */
 export const DATA_REFERENCIA = "2026-10-08";
@@ -609,4 +610,10 @@ export const catalogoServicos = [
   { id: "cat-1", nome: "Aula particular", tipo: "Aula particular", valor: 120, duracaoMinutos: 60, ativo: true },
   { id: "cat-2", nome: "Curso intensivo de fim de semana", tipo: "Curso intensivo", valor: 280, duracaoMinutos: 480, ativo: true },
   { id: "cat-3", nome: "Curso terapêutico", tipo: "Curso terapêutico", valor: 160, duracaoMinutos: 90, ativo: true },
+];
+
+export const cupons: Cupom[] = [
+  { id: "cup-1", codigo: "BEMVINDO10", tipo: "percentual", valor: 10, validade: "2026-12-31", limite: 50, usos: 7, planoIds: [], ativo: true },
+  { id: "cup-2", codigo: "INVERNO", tipo: "fixo", valor: 30, validade: "2026-08-31", limite: 20, usos: 12, planoIds: [], ativo: true },
+  { id: "cup-3", codigo: "AMIGO", tipo: "fixo", valor: 40, validade: "2026-12-31", limite: 5, usos: 5, planoIds: [], ativo: true },
 ];

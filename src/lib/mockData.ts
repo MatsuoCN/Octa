@@ -136,6 +136,15 @@ export const ceps: EnderecoPorCep[] = [
   { cep: "61600000", logradouro: "", bairro: "", cidade: "Caucaia", uf: "CE" },
 ];
 
+/* ---------- Chamadas ---------- */
+
+/**
+ * Chamadas salvas. Começa vazio: a api.ts cria chamadas de exemplo para as aulas
+ * da manhã na primeira vez que uma data é consultada (ver getChamadasDoDia), e a
+ * tela de chamada (TURMAS-05) acrescenta aqui enquanto o servidor estiver rodando.
+ */
+export const chamadas: RegistroChamada[] = [];
+
 /* ---------- Alunos ---------- */
 
 export const alunos: Aluno[] = [

@@ -30,6 +30,7 @@ export function LancarPagamento({ parcelas, formas, parcelaId, compacto = false 
   const [descricao, setDescricao] = useState("");
   const [forma, setForma] = useState("");
   const [valor, setValor] = useState("");
+  const [pagoEm, setPagoEm] = useState("");
   const [erro, setErro] = useState<string | null>(null);
   const [salvando, iniciar] = useTransition();
   const avulsa = escolha === "avulsa";
@@ -39,6 +40,7 @@ export function LancarPagamento({ parcelas, formas, parcelaId, compacto = false 
     setValor(inicial ? String(inicial.valor) : "");
     setDescricao("");
     setForma("");
+    setPagoEm("");
     setErro(null);
     setAberta(true);
   }
@@ -51,6 +53,7 @@ export function LancarPagamento({ parcelas, formas, parcelaId, compacto = false 
         descricao,
         formaPagamento: forma as FormaPagamento,
         valor: Number(valor),
+        pagoEm: pagoEm || undefined,
       });
       if (!r.ok) return setErro(r.mensagem);
       setAberta(false);
@@ -86,7 +89,8 @@ export function LancarPagamento({ parcelas, formas, parcelaId, compacto = false 
           {avulsa && <CampoTexto id="descricao" rotulo="O que foi vendido" value={descricao} onChange={(e) => setDescricao(e.target.value)} />}
           <CampoSelecao id="forma" rotulo="Forma de pagamento" vazio="Escolha" value={forma} onChange={(e) => setForma(e.target.value)} opcoes={formas.map((f) => ({ valor: f, rotulo: FORMAS[f] }))} />
           <CampoTexto id="valor" rotulo="Valor (R$)" type="number" min="0" step="0.01" value={valor} onChange={(e) => setValor(e.target.value)} />
-          <p className="text-sm text-muted">Entra no caixa do dia.</p>
+          <CampoTexto id="pago-em" rotulo="Data do pagamento (vazio = hoje)" type="date" value={pagoEm} onChange={(e) => setPagoEm(e.target.value)} />
+          <p className="text-sm text-muted">Entra no caixa de hoje.</p>
           {erro && (
             <p role="alert" className="text-sm text-accent">
               {erro}

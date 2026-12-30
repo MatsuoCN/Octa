@@ -779,6 +779,8 @@ export interface NovoPagamento {
   descricao?: string;
   formaPagamento: FormaPagamento;
   valor: number;
+  /** Dia em que o aluno pagou; sem valor, é o dia do caixa. */
+  pagoEm?: string;
 }
 
 /** Lança um pagamento no caixa do dia e, se houver parcela, marca como paga. */
@@ -806,7 +808,7 @@ export const lancarPagamento = (dados: NovoPagamento) =>
       mock.pagamentos.push(pagamento);
       if (parcela) {
         parcela.situacao = "paga";
-        parcela.pagaEm = pagamento.data;
+        parcela.pagaEm = dados.pagoEm || pagamento.data;
         parcela.formaPagamento = dados.formaPagamento;
         atualizarSituacaoDoAluno(parcela.alunoId);
       }

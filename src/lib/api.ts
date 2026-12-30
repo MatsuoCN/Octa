@@ -1349,3 +1349,14 @@ export const salvarModeloContrato = (id: string, texto: string) =>
       return null;
     },
   });
+
+export const salvarTemplate = (id: string, texto: string) =>
+  resolver<null>({
+    endpoint: `/templates/${id}`,
+    method: "PUT",
+    body: { texto },
+    mock: () => {
+      porId(mock.templates, id, "templates").texto = texto;
+      return null;
+    },
+  });

@@ -162,7 +162,7 @@ export const chamadas: RegistroChamada[] = [];
 
 export const alunos: Aluno[] = [
   {
-    id: "alu-01", nome: "Ana Beatriz Costa", dataNascimento: "1998-02-14", genero: "Feminino", cpf: "***.482.113-**",
+    id: "alu-01", documentos: ["atestado-medico.pdf"], nome: "Ana Beatriz Costa", dataNascimento: "1998-02-14", genero: "Feminino", cpf: "***.482.113-**",
     telefone: "(85) 98812-4471", email: "ana.b@email.com", status: "em_dia", verificado: true, alunoDesde: "2023-03-25",
     escolaIds: ["esc-montese"], modalidadeIds: ["mod-arte-marcial", "mod-armas-de-corte"], turmaIds: ["tur-15", "tur-07"],
     contratoAtivoId: "ctr-01", valorEmAtraso: 0, creditos: 40,

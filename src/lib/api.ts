@@ -941,3 +941,17 @@ export const reabrirCaixa = (por: string) =>
       return mock.caixaDoDia;
     },
   });
+
+/** Observações e documentos do aluno (aba Resumo). */
+export const salvarNotasDoAluno = (alunoId: string, dados: { observacoes?: string; documento?: string }) =>
+  resolver<Aluno>({
+    endpoint: `/alunos/${alunoId}/notas`,
+    method: "PATCH",
+    body: dados,
+    mock: () => {
+      const aluno = porId(mock.alunos, alunoId, "alunos");
+      if (dados.observacoes !== undefined) aluno.observacoes = dados.observacoes;
+      if (dados.documento) aluno.documentos = [...(aluno.documentos ?? []), dados.documento];
+      return aluno;
+    },
+  });

@@ -155,6 +155,12 @@ export interface Aluno {
   creditos: number;
   graduacoes: Graduacao[];
   observacoes: string;
+  /** Nomes dos arquivos anexados (o envio de verdade fica para depois). */
+  documentos?: string[];
+  trancamento?: { inicio: string; fim: string };
+  encerramento?: { motivo: string; data: string };
+  /** Cadastro recebido pelo convite, esperando conferência (ALUNOS-05). */
+  conferir?: boolean;
   responsavel?: Responsavel;
   /* Cadastro completo (ALUNOS-04): opcionais, porque o cadastro rápido não pede. */
   endereco?: Endereco;

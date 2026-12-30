@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { Plus } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { ErroAoCarregar } from "@/components/ui/Erro";
 import { SePuder } from "@/components/Permissao";
 import { getInstrutores, getModalidades, getTurmas } from "@/lib/api";
 import { montarGradeSemanal } from "@/lib/turmas";
 import { pluralizar } from "@/lib/formatadores";
+import { FormularioTurma } from "./FormularioTurma";
+import { buscarOpcoesTurma } from "./opcoesTurma";
 import { TurmasFiltradas } from "./TurmasFiltradas";
 
 export const metadata: Metadata = { title: "Turmas" };
@@ -19,7 +20,9 @@ export default function TurmasPage() {
         descricao="Grade semanal das modalidades ativas. Toque em uma turma para ver os alunos."
         acoes={
           <SePuder acao="cadastrar_turma">
-            <BotaoNovaTurma />
+            <Suspense fallback={null}>
+              <NovaTurma />
+            </Suspense>
           </SePuder>
         }
       />
@@ -63,19 +66,9 @@ async function ConteudoTurmas() {
 
 /* ---------- Cabeçalho ---------- */
 
-function BotaoNovaTurma() {
-  // TODO(TURMAS-03): abrir o formulário de cadastro de turma.
-  return (
-    <button
-      type="button"
-      disabled
-      title="Chega com o cadastro de turma (TURMAS-03)"
-      className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-accent px-4 text-sm font-semibold text-accent-ink disabled:cursor-not-allowed disabled:opacity-60"
-    >
-      <Plus className="size-4" aria-hidden />
-      Nova turma
-    </button>
-  );
+async function NovaTurma() {
+  const opcoes = await buscarOpcoesTurma().catch(() => null);
+  return opcoes && <FormularioTurma opcoes={opcoes} />;
 }
 
 /* ---------- Estados: carregando, erro e vazio ---------- */

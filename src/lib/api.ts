@@ -37,6 +37,7 @@ import type {
   Plano,
   PublicacaoFeed,
   RegistroChamada,
+  Sala,
   SituacaoParcela,
   StatusAluno,
   Turma,
@@ -453,6 +454,7 @@ export const getTurmas = (filtro: FiltroTurmas = {}) =>
       // Turma de modalidade desativada na escola some da grade e do Início (ADMIN-04).
       const desativadas = modalidadesDesativadasNoMock();
       return mock.turmas
+        .filter((t) => !t.inativa)
         .filter(
           (t) =>
             !desativadas.has(t.modalidadeId) &&
@@ -466,6 +468,48 @@ export const getTurmas = (filtro: FiltroTurmas = {}) =>
 
 export const getTurma = (id: string) =>
   resolver<Turma>({ endpoint: `/turmas/${id}`, mock: () => porId(mock.turmas, id, "turmas") });
+
+export const getSalas = () => resolver<Sala[]>({ endpoint: "/salas", mock: mock.salas });
+
+/** Cria (sem id) ou edita uma turma. */
+export const salvarTurma = (dados: Omit<Turma, "id" | "ocupacao" | "listaEspera"> & { id?: string }) =>
+  resolver<Turma>({
+    endpoint: dados.id ? `/turmas/${dados.id}` : "/turmas",
+    method: dados.id ? "PUT" : "POST",
+    body: dados,
+    mock: () => {
+      if (dados.id) return Object.assign(porId(mock.turmas, dados.id, "turmas"), dados);
+      const turma: Turma = { ...dados, id: `tur-${Date.now().toString(36)}`, ocupacao: 0 };
+      mock.turmas.push(turma);
+      return turma;
+    },
+  });
+
+/** Desativa a turma, levando os alunos para `destinoId` quando houver alunos. */
+export const desativarTurma = (turmaId: string, destinoId: string | null) =>
+  resolver<Turma>({
+    endpoint: `/turmas/${turmaId}/desativar`,
+    method: "POST",
+    body: { destinoId },
+    mock: () => {
+      const turma = porId(mock.turmas, turmaId, "turmas");
+      const alunos = mock.alunos.filter((a) => a.turmaIds.includes(turmaId));
+      if (alunos.length > 0) {
+        if (!destinoId) throw new ApiError("Escolha a turma para onde os alunos vão.", 422, `/turmas/${turmaId}`);
+        const destino = porId(mock.turmas, destinoId, "turmas");
+        for (const a of alunos) {
+          a.turmaIds = a.turmaIds.filter((id) => id !== turmaId);
+          if (!a.turmaIds.includes(destinoId)) {
+            a.turmaIds.push(destinoId);
+            destino.ocupacao += 1;
+          }
+        }
+      }
+      turma.ocupacao = 0;
+      turma.inativa = true;
+      return turma;
+    },
+  });
 
 /** Coloca o aluno na turma. Turma lotada devolve 409. */
 export const matricularNaTurma = (turmaId: string, alunoId: string) =>

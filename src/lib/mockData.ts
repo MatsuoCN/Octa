@@ -25,6 +25,7 @@ import type {
   Plano,
   PublicacaoFeed,
   RegistroChamada,
+  Sala,
   Turma,
   Usuario,
 } from "@/types";
@@ -134,6 +135,14 @@ export const ceps: EnderecoPorCep[] = [
   { cep: "60160230", logradouro: "Avenida Desembargador Moreira", bairro: "Aldeota", cidade: "Fortaleza", uf: "CE" },
   { cep: "60811340", logradouro: "Rua Doutor Valmir Pontes", bairro: "Edson Queiroz", cidade: "Fortaleza", uf: "CE" },
   { cep: "61600000", logradouro: "", bairro: "", cidade: "Caucaia", uf: "CE" },
+];
+
+/* ---------- Salas ---------- */
+
+export const salas: Sala[] = [
+  { id: "sal-1", nome: "Pátio", capacidade: 30, ativa: true },
+  { id: "sal-2", nome: "Sala 2", capacidade: 20, ativa: true },
+  { id: "sal-3", nome: "Tatame 1", capacidade: 20, ativa: true },
 ];
 
 /* ---------- Chamadas ---------- */

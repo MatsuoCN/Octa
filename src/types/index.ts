@@ -72,6 +72,13 @@ export interface Plano {
   ativo: boolean;
 }
 
+export interface Sala {
+  id: Id;
+  nome: string;
+  capacidade: number;
+  ativa: boolean;
+}
+
 export interface Instrutor {
   id: Id;
   nome: string;
@@ -92,6 +99,8 @@ export interface Turma {
   ocupacao: number;
   instrutorId: Id;
   sala: string;
+  /** Turma desativada não aparece na grade nem na chamada (TURMAS-03). */
+  inativa?: boolean;
   /** Alunos esperando uma vaga (TURMAS-04). */
   listaEspera?: Id[];
 }

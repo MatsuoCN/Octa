@@ -10,6 +10,8 @@ import { getAlunos, getModalidades, getTurmas } from "@/lib/api";
 import { pode } from "@/lib/permissoes";
 import { caminhoChamada, DIAS_SEMANA } from "@/lib/turmas";
 import { buscarPerfilAtual } from "@/lib/usuarioAtual";
+import { FormularioTurma } from "../FormularioTurma";
+import { buscarOpcoesTurma } from "../opcoesTurma";
 import { AlunosDaTurma } from "./AlunosDaTurma";
 
 export const metadata: Metadata = { title: "Turma" };
@@ -30,13 +32,14 @@ export default function TurmaPage({ params }: PageProps<"/turmas/[id]">) {
 
 async function buscar(id: string) {
   try {
-    const [turmas, modalidades, alunos, perfil] = await Promise.all([
+    const [turmas, modalidades, alunos, perfil, opcoes] = await Promise.all([
       getTurmas(),
       getModalidades({ incluirDesativadas: true }),
       getAlunos(),
       buscarPerfilAtual(),
+      buscarOpcoesTurma(),
     ]);
-    return { turma: turmas.find((t) => t.id === id), modalidades, alunos, perfil };
+    return { turma: turmas.find((t) => t.id === id), modalidades, alunos, perfil, opcoes };
   } catch {
     return null;
   }
@@ -46,7 +49,7 @@ async function Conteudo({ params }: { params: PageProps<"/turmas/[id]">["params"
   const { id } = await params;
   const dados = await buscar(id);
   if (!dados) return <ErroAoCarregar mensagem="Não foi possível carregar a turma." />;
-  const { turma, modalidades, alunos, perfil } = dados;
+  const { turma, modalidades, alunos, perfil, opcoes } = dados;
   if (!turma) return <PageHeader titulo="Turma não encontrada" />;
 
   const modalidade = modalidades.find((m) => m.id === turma.modalidadeId);
@@ -59,12 +62,15 @@ async function Conteudo({ params }: { params: PageProps<"/turmas/[id]">["params"
         titulo={`${modalidade?.nome ?? "Turma"} · ${turma.horario}`}
         descricao={`${DIAS_SEMANA[turma.diaSemana].nome} · ${turma.sala} · ${turma.ocupacao}/${turma.capacidade} vagas`}
         acoes={
-          pode(perfil, "fazer_chamada") && (
-            <Link href={caminhoChamada(turma.id)} className={BOTAO.primario}>
-              <ClipboardCheck className="size-4" aria-hidden />
-              Fazer chamada
-            </Link>
-          )
+          <>
+            {pode(perfil, "cadastrar_turma") && <FormularioTurma opcoes={opcoes} turma={turma} />}
+            {pode(perfil, "fazer_chamada") && (
+              <Link href={caminhoChamada(turma.id)} className={BOTAO.primario}>
+                <ClipboardCheck className="size-4" aria-hidden />
+                Fazer chamada
+              </Link>
+            )}
+          </>
         }
       />
       <AlunosDaTurma

@@ -92,7 +92,16 @@ export function Parcelas({ parcelas, situacaoInicial }: { parcelas: LinhaParcela
               />
             )
           }
-          acoes={(p) => p.situacao === "atrasada" && <BotaoCobrar alunoId={p.alunoId} href={p.whatsapp} texto={p.mensagem} />}
+          acoes={(p) =>
+            (p.situacao === "atrasada" || p.situacao === "a_vencer") && (
+              <span className="flex gap-2">
+                <Link href={`/financeiro/pix/${p.id}`} className={BOTAO.secundario}>
+                  PIX
+                </Link>
+                {p.situacao === "atrasada" && <BotaoCobrar alunoId={p.alunoId} href={p.whatsapp} texto={p.mensagem} />}
+              </span>
+            )
+          }
         />
       )}
 

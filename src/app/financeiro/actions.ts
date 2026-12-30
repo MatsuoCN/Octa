@@ -31,3 +31,9 @@ export async function reabrir() {
     await reabrirCaixa((await buscarUsuarioExibido()).nome);
   });
 }
+
+export async function simularPagamentoPix(parcelaId: string, valor: number) {
+  return executar("lancar_pagamento", async () => {
+    await lancarPagamento({ parcelaId, valor, formaPagamento: "pix" });
+  });
+}

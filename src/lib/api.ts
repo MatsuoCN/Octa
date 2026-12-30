@@ -1439,3 +1439,16 @@ export const removerPublicacao = (id: string) =>
       return null;
     },
   });
+
+/* ---------- Dados da escola (CONFIG-01) ---------- */
+
+export const salvarDadosDaEscola = (dados: Pick<Escola, "nome" | "cnpj" | "cep" | "endereco" | "cidade" | "uf" | "telefone" | "email">) =>
+  resolver<Escola>({
+    endpoint: "/escolas/atual",
+    method: "PUT",
+    body: dados,
+    mock: () => {
+      if (!dados.nome.trim()) throw new ApiError("Informe o nome da escola.", 422, "/escolas");
+      return Object.assign(porId(mock.escolas, mock.escolaAtualId, "escolas"), dados);
+    },
+  });

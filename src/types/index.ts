@@ -16,6 +16,11 @@ export interface Escola {
   federacaoId: Id;
   /** Modalidades que a escola não oferece agora (ADMIN-04). Somem da grade, dos filtros e da matrícula. */
   modalidadesDesativadas?: Id[];
+  cnpj?: string;
+  cep?: string;
+  endereco?: string;
+  telefone?: string;
+  email?: string;
 }
 
 export type PerfilAcesso = "dono" | "gestor" | "instrutor" | "recepcao";

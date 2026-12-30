@@ -4,9 +4,12 @@ import { Suspense } from "react";
 import { BOTAO } from "@/components/ui/Botao";
 import { ErroAoCarregar } from "@/components/ui/Erro";
 import { Esqueleto } from "@/components/ui/Esqueleto";
+import { getModalidades } from "@/lib/api";
+import { diasAte, vencimentos } from "@/lib/contratos";
 import { FORMAS } from "@/lib/financeiro";
 import { formatarData, formatarMoeda } from "@/lib/formatadores";
 import { buscarDadosDoAluno } from "../dadosAluno";
+import { TrocarPlano } from "./TrocarPlano";
 
 export const metadata: Metadata = { title: "Contratos do aluno" };
 
@@ -39,7 +42,26 @@ async function Conteudo({ params }: { params: PageProps<"/alunos/[id]/contratos"
     );
   }
 
+  const vigente = d.contratos.find((c) => c.status === "ativo");
+  const proxima = d.parcelas
+    .filter((x) => x.contratoId === vigente?.id && x.situacao === "a_vencer")
+    .map((x) => x.vencimento)
+    .sort()[0];
+  const ativas = await getModalidades().catch(() => []);
+
   return (
+    <div className="flex flex-col gap-4">
+      {vigente && d.podeEditar && (
+        <TrocarPlano
+          alunoId={id}
+          valorAtual={vigente.valorMensal}
+          planoAtualId={vigente.planoId}
+          modalidadeIds={vigente.modalidadeIds}
+          dias={diasAte(d.hoje, proxima ?? vencimentos(d.hoje, vigente.diaVencimento, 1)[0])}
+          planos={d.planos}
+          modalidades={ativas.map((m) => ({ id: m.id, nome: m.nome }))}
+        />
+      )}
     <ul className="flex flex-col gap-4">
       {[...d.contratos].reverse().map((c) => (
         <li key={c.id} className="rounded-xl border border-line bg-surface p-4">
@@ -71,5 +93,6 @@ async function Conteudo({ params }: { params: PageProps<"/alunos/[id]/contratos"
         </li>
       ))}
     </ul>
+    </div>
   );
 }

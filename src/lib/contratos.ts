@@ -18,3 +18,8 @@ export function proporcional(valorAtual: number, valorNovo: number, diasRestante
   const dias = Math.min(30, Math.max(0, diasRestantes));
   return Math.round(((valorNovo - valorAtual) * dias * 100) / 30) / 100;
 }
+
+/** Dias de hoje até o próximo vencimento. */
+export function diasAte(hoje: string, vencimento: string): number {
+  return Math.round((Date.parse(vencimento) - Date.parse(hoje)) / 86_400_000);
+}

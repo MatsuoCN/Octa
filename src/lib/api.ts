@@ -14,7 +14,7 @@
  * passando `fonte: "api"` na chamada, sem mudar a variável global.
  */
 import * as mock from "@/lib/mockData";
-import { MENSALIDADES, vencimentos } from "@/lib/contratos";
+import { diasAte, MENSALIDADES, proporcional, vencimentos } from "@/lib/contratos";
 import { diaDaSemanaDaData } from "@/lib/horarioEscola";
 import type {
   Aluno,
@@ -1038,5 +1038,115 @@ export const criarContrato = (dados: NovoContrato) =>
         encerramento: undefined,
       });
       return contrato;
+    },
+  });
+
+/* ======================================================================
+ * Troca de plano
+ * ==================================================================== */
+
+export interface TrocaDePlano {
+  alunoId: string;
+  planoId: string;
+  modalidadeIds: string[];
+  cobrarEm: "parcela" | "pix";
+}
+
+/** O que havia antes da última troca de cada contrato, para o "Desfazer". */
+const antesDaTroca = new Map<string, () => void>();
+
+function contratoVigente(alunoId: string) {
+  const contrato = mock.contratos.find((c) => c.alunoId === alunoId && c.status !== "encerrado");
+  if (!contrato) throw new ApiError("O aluno não tem contrato.", 409, "/contratos");
+  return contrato;
+}
+
+export const trocarPlano = (dados: TrocaDePlano) =>
+  resolver<{ contratoId: string; diferenca: number; parcelaPixId: string | null }>({
+    endpoint: "/contratos/trocar-plano",
+    method: "POST",
+    body: dados,
+    mock: () => {
+      const contrato = contratoVigente(dados.alunoId);
+      const aluno = porId(mock.alunos, dados.alunoId, "alunos");
+      const plano = porId(mock.planos, dados.planoId, "planos");
+      if (contrato.status !== "ativo") throw new ApiError("Reative o contrato antes de trocar o plano.", 409, "/contratos");
+      if (!dados.modalidadeIds.length || dados.modalidadeIds.length > plano.quantidadeModalidades) {
+        throw new ApiError("Confira as modalidades escolhidas.", 422, "/contratos");
+      }
+      const hoje = mock.DATA_REFERENCIA;
+      const futuras = mock.parcelas
+        .filter((p) => p.contratoId === contrato.id && p.situacao === "a_vencer")
+        .sort((a, b) => a.vencimento.localeCompare(b.vencimento));
+      const proxima = futuras[0]?.vencimento ?? vencimentos(hoje, contrato.diaVencimento, 1)[0];
+      const diferenca = proporcional(contrato.valorMensal, plano.valorMensal, diasAte(hoje, proxima));
+
+      const copiaContrato = structuredClone(contrato);
+      const copiaAluno = structuredClone(aluno);
+      const valores = futuras.map((p) => [p, p.valor] as const);
+      const vagas = mock.turmas.map((t) => [t, t.ocupacao] as const);
+
+      for (const p of futuras) p.valor = plano.valorMensal;
+      let parcelaPixId: string | null = null;
+      if (diferenca < 0) aluno.creditos = Math.round((aluno.creditos - diferenca) * 100) / 100;
+      else if (diferenca > 0 && dados.cobrarEm === "parcela" && futuras[0]) {
+        futuras[0].valor = Math.round((futuras[0].valor + diferenca) * 100) / 100;
+      } else if (diferenca > 0) {
+        parcelaPixId = `par-dif-${Date.now().toString(36)}`;
+        mock.parcelas.push({
+          id: parcelaPixId,
+          contratoId: contrato.id,
+          alunoId: aluno.id,
+          descricao: "Diferença da troca de plano",
+          vencimento: hoje,
+          valor: diferenca,
+          situacao: "a_vencer",
+          formaPagamento: "pix",
+          pagaEm: null,
+        });
+      }
+
+      Object.assign(contrato, {
+        planoId: plano.id,
+        valorMensal: plano.valorMensal,
+        modalidadeIds: dados.modalidadeIds,
+        versoes: [
+          ...contrato.versoes,
+          { versao: contrato.versoes.length + 1, data: hoje, descricao: "Troca de plano", planoId: plano.id, valorMensal: plano.valorMensal },
+        ],
+      });
+      const saem = aluno.turmaIds.filter((id) => {
+        const turma = mock.turmas.find((t) => t.id === id);
+        return turma && !dados.modalidadeIds.includes(turma.modalidadeId);
+      });
+      for (const t of mock.turmas) if (saem.includes(t.id)) t.ocupacao = Math.max(0, t.ocupacao - 1);
+      aluno.turmaIds = aluno.turmaIds.filter((id) => !saem.includes(id));
+      aluno.modalidadeIds = dados.modalidadeIds;
+
+      antesDaTroca.set(contrato.id, () => {
+        if (parcelaPixId) {
+          const i = mock.parcelas.findIndex((p) => p.id === parcelaPixId);
+          if (mock.parcelas[i]?.situacao === "paga") throw new ApiError("A diferença já foi paga.", 409, "/contratos");
+          mock.parcelas.splice(i, 1);
+        }
+        Object.assign(contrato, copiaContrato);
+        Object.assign(aluno, copiaAluno);
+        for (const [p, valor] of valores) if (p.situacao !== "paga") p.valor = valor;
+        for (const [t, ocupacao] of vagas) t.ocupacao = ocupacao;
+      });
+      return { contratoId: contrato.id, diferenca, parcelaPixId };
+    },
+  });
+
+export const desfazerTroca = (contratoId: string) =>
+  resolver<null>({
+    endpoint: `/contratos/${contratoId}/trocar-plano`,
+    method: "DELETE",
+    mock: () => {
+      const desfazer = antesDaTroca.get(contratoId);
+      if (!desfazer) throw new ApiError("Não há troca para desfazer.", 409, "/contratos");
+      desfazer();
+      antesDaTroca.delete(contratoId);
+      return null;
     },
   });

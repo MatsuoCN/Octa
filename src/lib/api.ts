@@ -520,26 +520,57 @@ export const entrarNaListaDeEspera = (turmaId: string, alunoId: string) =>
 /** Datas que já ganharam chamadas de exemplo no mock. */
 const datasComExemplo = new Set<string>();
 
+/** Número fixo a partir de um texto, para o exemplo sair sempre igual. */
+function sorteio(texto: string): number {
+  let h = 0;
+  for (const c of texto) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return h % 100;
+}
+
+/** "2026-10-08" menos 1 dia -> "2026-10-07" */
+function diasAntes(data: string, dias: number): string {
+  const d = new Date(`${data}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - dias);
+  return d.toISOString().slice(0, 10);
+}
+
+function criarChamada(turma: Turma, data: string) {
+  if (mock.chamadas.some((c) => c.turmaId === turma.id && c.data === data)) return;
+  const alunoIds = mock.alunos
+    .filter((a) => a.turmaIds.includes(turma.id) && a.status !== "trancado" && a.status !== "inativo")
+    // Quem está em atraso vem pouco: dá exemplos para o relatório de faltantes.
+    .filter((a) => sorteio(`${a.id}${data}`) < (a.status === "atraso" ? 20 : 80))
+    .map((a) => a.id);
+  // Uma aula em cada dez é dada por um substituto.
+  const substituto =
+    sorteio(`sub${turma.id}${data}`) < 10
+      ? mock.instrutores.find((i) => i.id !== turma.instrutorId && i.modalidadeIds.includes(turma.modalidadeId))
+      : undefined;
+  mock.chamadas.push({
+    id: `cha-${data}-${turma.id}`,
+    turmaId: turma.id,
+    data,
+    instrutorId: substituto?.id ?? turma.instrutorId,
+    substituidoId: substituto ? turma.instrutorId : null,
+    presentes: alunoIds.length,
+    alunoIds,
+  });
+}
+
 /**
- * Só no mock: na primeira consulta de uma data, cria chamadas para as aulas da manhã
- * (antes do meio-dia), com cerca de 70% de presença, como se a escola já tivesse feito.
- * Serve para o Início mostrar aulas feitas e por fazer enquanto a TURMAS-05 não existe.
+ * Só no mock: presenças das últimas 4 semanas e, no dia consultado, as aulas da manhã
+ * (antes do meio-dia), como se a escola já tivesse feito (BASE-03).
  */
 function criarChamadasDeExemplo(data: string) {
   if (datasComExemplo.has(data)) return;
   datasComExemplo.add(data);
-
-  const dia = diaDaSemanaDaData(data);
-  for (const turma of mock.turmas) {
-    if (turma.diaSemana !== dia || turma.horario >= "12:00") continue;
-    if (mock.chamadas.some((c) => c.turmaId === turma.id && c.data === data)) continue;
-    mock.chamadas.push({
-      id: `cha-${data}-${turma.id}`,
-      turmaId: turma.id,
-      data,
-      instrutorId: turma.instrutorId,
-      presentes: Math.max(1, Math.round(turma.ocupacao * 0.7)),
-    });
+  for (let i = 0; i <= 28; i++) {
+    const dia = diasAntes(data, i);
+    const semana = diaDaSemanaDaData(dia);
+    for (const turma of mock.turmas) {
+      if (turma.diaSemana !== semana || (i === 0 && turma.horario >= "12:00")) continue;
+      criarChamada(turma, dia);
+    }
   }
 }
 
@@ -551,6 +582,17 @@ export const getChamadasDoDia = (data: string) =>
     mock: () => {
       criarChamadasDeExemplo(data);
       return mock.chamadas.filter((c) => c.data === data);
+    },
+  });
+
+/** Chamadas de um período (AAAA-MM-DD, incluindo as pontas). */
+export const getChamadas = (de: string, ate: string) =>
+  resolver<RegistroChamada[]>({
+    endpoint: "/chamadas",
+    params: { de, ate },
+    mock: () => {
+      criarChamadasDeExemplo(ate);
+      return mock.chamadas.filter((c) => c.data >= de && c.data <= ate);
     },
   });
 

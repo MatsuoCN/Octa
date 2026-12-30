@@ -108,6 +108,10 @@ export interface RegistroChamada {
   /** Quem deu a aula. Diferente do instrutor da turma quando houve substituição. */
   instrutorId: Id;
   presentes: number;
+  /** Quem estava presente (TURMAS-05). */
+  alunoIds?: Id[];
+  /** Instrutor da turma que foi substituído nesta aula (TURMAS-06). */
+  substituidoId?: Id | null;
 }
 
 /* ---------- Pessoas ---------- */

@@ -37,7 +37,7 @@ async function buscarDadosAlunos() {
       getAlunos(),
       getModalidades(),
       getContratos(),
-      getPlanos(),
+      getPlanos({ todos: true }),
       getTurmas(),
     ]);
     return {

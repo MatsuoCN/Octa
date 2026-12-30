@@ -9,7 +9,7 @@ export async function buscarDadosDoAluno(id: string) {
       getAluno(id),
       getContratos(id),
       getParcelas({ alunoId: id }),
-      getPlanos(),
+      getPlanos({ todos: true }),
       getModalidades({ incluirDesativadas: true }),
       getTurmas(),
       getDataDeReferencia(),

@@ -61,7 +61,7 @@ async function Conteudo({ params }: { params: PageProps<"/alunos/[id]/contratos"
           planoAtualId={vigente.planoId}
           modalidadeIds={vigente.modalidadeIds}
           dias={diasAte(d.hoje, proxima ?? vencimentos(d.hoje, vigente.diaVencimento, 1)[0])}
-          planos={d.planos}
+          planos={d.planos.filter((p) => p.ativo)}
           modalidades={ativas.map((m) => ({ id: m.id, nome: m.nome }))}
         />
       )}

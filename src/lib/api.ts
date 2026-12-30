@@ -262,8 +262,9 @@ export const salvarNiveisDaModalidade = (modalidadeId: string, niveis: NivelGrad
     },
   });
 
-export const getPlanos = () =>
-  resolver<Plano[]>({ endpoint: "/planos", mock: () => mock.planos.filter((p) => p.ativo) });
+/** Só os ativos; `todos` serve para mostrar o nome de planos desativados em contratos antigos. */
+export const getPlanos = ({ todos = false }: { todos?: boolean } = {}) =>
+  resolver<Plano[]>({ endpoint: "/planos", mock: () => mock.planos.filter((p) => todos || p.ativo) });
 
 export const getInstrutores = () => resolver<Instrutor[]>({ endpoint: "/instrutores", mock: mock.instrutores });
 
@@ -1267,7 +1268,9 @@ export const marcarConferido = (alunoId: string) =>
  * ==================================================================== */
 
 /** Onde cada cadastro mora no mock. */
-const COLECOES: Record<string, () => ItemCadastro[]> = {};
+const COLECOES: Record<string, () => ItemCadastro[]> = {
+  planos: () => mock.planos as unknown as ItemCadastro[],
+};
 
 function colecao(nome: string): ItemCadastro[] {
   const lista = COLECOES[nome]?.();

@@ -14,4 +14,5 @@ export const ITENS_ADMINISTRATIVO: ItemAdministrativo[] = [
     titulo: "Modalidades",
     descricao: "As 8 modalidades, quais a escola oferece e os níveis de graduação de cada uma.",
   },
+  { href: "/administrativo/planos", titulo: "Contratos: planos", descricao: "Mensalidades, quantas modalidades cada uma permite e vigência." },
 ];

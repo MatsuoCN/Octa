@@ -18,7 +18,7 @@ async function buscarDados() {
       getParcelas({ situacao: "atrasada" }),
       getAlunos(),
       getContratos(),
-      getPlanos(),
+      getPlanos({ todos: true }),
       getEscolaAtual(),
       getTemplates(),
     ]);

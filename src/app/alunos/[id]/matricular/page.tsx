@@ -28,7 +28,7 @@ async function Conteudo({ params }: { params: PageProps<"/alunos/[id]/matricular
     <Matricula
       alunoId={d.aluno.id}
       hoje={d.hoje}
-      planos={d.planos}
+      planos={d.planos.filter((p) => p.ativo)}
       modalidades={ativas.map((m) => ({ id: m.id, nome: m.nome }))}
       turmas={d.turmas}
       formas={formas}

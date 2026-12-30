@@ -14,6 +14,7 @@
  * passando `fonte: "api"` na chamada, sem mudar a variável global.
  */
 import * as mock from "@/lib/mockData";
+import { MENSALIDADES, vencimentos } from "@/lib/contratos";
 import { diaDaSemanaDaData } from "@/lib/horarioEscola";
 import type {
   Aluno,
@@ -953,5 +954,89 @@ export const salvarNotasDoAluno = (alunoId: string, dados: { observacoes?: strin
       if (dados.observacoes !== undefined) aluno.observacoes = dados.observacoes;
       if (dados.documento) aluno.documentos = [...(aluno.documentos ?? []), dados.documento];
       return aluno;
+    },
+  });
+
+/* ======================================================================
+ * Matrícula
+ * ==================================================================== */
+
+export interface NovoContrato {
+  alunoId: string;
+  planoId: string;
+  modalidadeIds: string[];
+  turmaIds: string[];
+  diaVencimento: number;
+  formaPagamento: FormaPagamento;
+}
+
+const rotuloDoMes = (data: string) =>
+  `Mensalidade ${["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"][Number(data.slice(5, 7)) - 1]}/${data.slice(2, 4)}`;
+
+function criarParcelas(contrato: Contrato, datas: string[]) {
+  datas.forEach((vencimento) => {
+    mock.parcelas.push({
+      id: `par-${contrato.id}-${vencimento}`,
+      contratoId: contrato.id,
+      alunoId: contrato.alunoId,
+      descricao: rotuloDoMes(vencimento),
+      vencimento,
+      valor: contrato.valorMensal,
+      situacao: "a_vencer",
+      formaPagamento: contrato.formaPagamento,
+      pagaEm: null,
+    });
+  });
+}
+
+/** Cria o contrato, as parcelas e coloca o aluno nas turmas (ALUNOS-08). */
+export const criarContrato = (dados: NovoContrato) =>
+  resolver<Contrato>({
+    endpoint: "/contratos",
+    method: "POST",
+    body: dados,
+    mock: () => {
+      const aluno = porId(mock.alunos, dados.alunoId, "alunos");
+      const plano = porId(mock.planos, dados.planoId, "planos");
+      const erro = (m: string) => new ApiError(m, 422, "/contratos");
+      if (mock.contratos.some((c) => c.alunoId === aluno.id && c.status !== "encerrado")) throw erro("O aluno já tem contrato.");
+      if (!dados.modalidadeIds.length || dados.modalidadeIds.length > plano.quantidadeModalidades) {
+        throw erro("Confira as modalidades escolhidas.");
+      }
+      const turmas = dados.turmaIds.map((id) => porId(mock.turmas, id, "turmas"));
+      if (turmas.some((t) => t.ocupacao >= t.capacidade && !aluno.turmaIds.includes(t.id))) throw erro("Uma das turmas lotou.");
+
+      const hoje = mock.DATA_REFERENCIA;
+      const datas = vencimentos(hoje, dados.diaVencimento, MENSALIDADES[plano.vigencia]);
+      const contrato: Contrato = {
+        id: `ctr-${Date.now().toString(36)}`,
+        numero: `${hoje.slice(0, 4)}-${String(mock.contratos.length + 100).padStart(4, "0")}`,
+        alunoId: aluno.id,
+        planoId: plano.id,
+        modalidadeIds: dados.modalidadeIds,
+        valorMensal: plano.valorMensal,
+        diaVencimento: dados.diaVencimento,
+        inicio: hoje,
+        fim: plano.vigencia === "mensal" ? null : datas[datas.length - 1],
+        status: "ativo",
+        formaPagamento: dados.formaPagamento,
+        versoes: [{ versao: 1, data: hoje, descricao: "Contrato inicial", planoId: plano.id, valorMensal: plano.valorMensal }],
+      };
+      mock.contratos.push(contrato);
+      criarParcelas(contrato, datas);
+
+      for (const t of turmas) if (!aluno.turmaIds.includes(t.id)) t.ocupacao += 1;
+      for (const id of aluno.turmaIds.filter((x) => !dados.turmaIds.includes(x))) {
+        const antiga = mock.turmas.find((t) => t.id === id);
+        if (antiga) antiga.ocupacao = Math.max(0, antiga.ocupacao - 1);
+      }
+      Object.assign(aluno, {
+        turmaIds: dados.turmaIds,
+        modalidadeIds: dados.modalidadeIds,
+        contratoAtivoId: contrato.id,
+        status: "em_dia",
+        encerramento: undefined,
+      });
+      return contrato;
     },
   });

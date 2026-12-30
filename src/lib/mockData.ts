@@ -665,4 +665,15 @@ export const arquivosDeExemplo: { nome: string; conteudo: string }[] = [
   },
 ];
 
-export const lotes: LoteImportacao[] = [];
+export const lotes: LoteImportacao[] = [
+  {
+    id: "lot-exemplo",
+    numero: 1,
+    data: "2026-09-01",
+    por: "Rafael Lima",
+    origem: "generica",
+    quantidades: { alunos: 0, vinculos: 2, planos: 0, contratos: 0, parcelas: 0, ignorados: 1 },
+    desfeito: true,
+    criados: { alunos: [], vinculos: [], planos: [], contratos: [], parcelas: [] },
+  },
+];

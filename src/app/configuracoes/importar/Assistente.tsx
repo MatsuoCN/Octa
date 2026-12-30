@@ -2,19 +2,47 @@
 
 import { useState } from "react";
 import { BOTAO } from "@/components/ui/Botao";
+import type { Mapeamento } from "@/lib/importacao/colunas";
 import type { ArquivoLido } from "@/lib/importacao/leitura";
 import { Arquivos } from "./Arquivos";
+import { Colunas, mapaInicial } from "./Colunas";
 
-export const ETAPAS = ["Origem", "Arquivos", "Colunas", "Revisão", "Importar"];
+const ETAPAS = ["Origem", "Arquivos", "Colunas", "Revisão", "Importar"];
+const CHAVE_MAPA = "octa-mapeamento-importacao";
+
+function lerMapaSalvo(): Mapeamento {
+  try {
+    return JSON.parse(localStorage.getItem(CHAVE_MAPA) ?? "{}") as Mapeamento;
+  } catch {
+    return {};
+  }
+}
 
 export function Assistente() {
   const [etapa, setEtapa] = useState(0);
   const [origem, setOrigem] = useState<"nextfit" | "generica" | null>(null);
   const [arquivos, setArquivos] = useState<ArquivoLido[]>([]);
+  const [mapa, setMapa] = useState<Mapeamento>({});
+  const [salvarMapa, setSalvarMapa] = useState(true);
   const reconhecidos = arquivos.filter((a) => a.tipo);
+  function continuar() {
+    if (etapa === 1) setMapa(mapaInicial(reconhecidos, lerMapaSalvo()));
+    if (etapa === 2) {
+      if (salvarMapa) {
+        try {
+          localStorage.setItem(CHAVE_MAPA, JSON.stringify(mapa));
+        } catch {
+          // Sem armazenamento, só não lembra na próxima vez.
+        }
+      }
+    }
+    setEtapa(etapa + 1);
+  }
+
+  const podeContinuar = [!!origem, reconhecidos.length > 0, Object.values(mapa).includes("nome"), false][etapa];
 
   return (
-    <div className="mt-4 flex max-w-3xl flex-col gap-4">
+    <div className="mt-4 flex max-w-4xl flex-col gap-4">
       <ol className="flex flex-wrap gap-3 text-sm">
         {ETAPAS.map((e, i) => (
           <li key={e} aria-current={i === etapa ? "step" : undefined} className={i === etapa ? "font-bold text-accent" : "text-muted"}>
@@ -32,7 +60,16 @@ export function Assistente() {
                 ["generica", "Planilha genérica", "Qualquer planilha com uma linha por aluno."],
               ] as const
             ).map(([valor, titulo, texto]) => (
-              <button key={valor} type="button" aria-pressed={origem === valor} onClick={() => setOrigem(valor)} className={`rounded-xl border bg-surface p-4 text-left ${origem === valor ? "border-accent" : "border-line"}`}>
+              <button
+                key={valor}
+                type="button"
+                aria-pressed={origem === valor}
+                onClick={() => {
+                  setOrigem(valor);
+                  setArquivos([]);
+                }}
+                className={`rounded-xl border bg-surface p-4 text-left ${origem === valor ? "border-accent" : "border-line"}`}
+              >
                 <span className="block font-semibold">{titulo}</span>
                 <span className="text-sm text-muted">{texto}</span>
               </button>
@@ -56,20 +93,15 @@ export function Assistente() {
       )}
 
       {etapa === 1 && origem && <Arquivos origem={origem} arquivos={arquivos} onMudar={setArquivos} />}
-
+      {etapa === 2 && <Colunas arquivos={reconhecidos} mapa={mapa} onMudar={setMapa} salvar={salvarMapa} onSalvar={setSalvarMapa} />}
       <div className="flex gap-2">
         {etapa > 0 && (
           <button type="button" className={BOTAO.secundario} onClick={() => setEtapa(etapa - 1)}>
             Voltar
           </button>
         )}
-        {etapa === 0 && (
-          <button type="button" className={BOTAO.primario} disabled={!origem} onClick={() => setEtapa(1)}>
-            Continuar
-          </button>
-        )}
-        {etapa === 1 && (
-          <button type="button" className={BOTAO.primario} disabled={reconhecidos.length === 0} onClick={() => setEtapa(2)}>
+        {etapa < 3 && (
+          <button type="button" className={BOTAO.primario} disabled={!podeContinuar} onClick={continuar}>
             Continuar
           </button>
         )}

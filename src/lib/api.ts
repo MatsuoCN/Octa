@@ -1243,7 +1243,7 @@ export const desfazerTroca = (contratoId: string) =>
 
 export type AcaoContrato =
   | { tipo: "trancar"; motivo: string; inicio: string; fim: string }
-  | { tipo: "reativar" }
+  | { tipo: "reativar"; aPartirDe: string }
   | { tipo: "encerrar"; motivo: string };
 
 /** Parcelas canceladas pelo trancamento, para voltarem na reativação. */
@@ -1282,8 +1282,9 @@ export const mudarContrato = (alunoId: string, acao: AcaoContrato) =>
         registrar(`Trancado: ${acao.motivo.trim()}`);
       } else if (acao.tipo === "reativar") {
         if (contrato.status !== "trancado") throw erro("O contrato não está trancado.");
+        if (!acao.aPartirDe) throw erro("Escolha a data.");
         const voltam = canceladasNoTrancamento.get(contrato.id) ?? [];
-        for (const p of mock.parcelas) if (voltam.includes(p.id) && p.vencimento >= hoje) p.situacao = "a_vencer";
+        for (const p of mock.parcelas) if (voltam.includes(p.id) && p.vencimento >= acao.aPartirDe) p.situacao = "a_vencer";
         contrato.status = "ativo";
         aluno.status = aluno.valorEmAtraso > 0 ? "atraso" : "em_dia";
         aluno.trancamento = undefined;

@@ -15,7 +15,7 @@ interface Props {
 }
 
 export function SituacaoContrato({ alunoId, trancado, motivos, hoje }: Props) {
-  const [janela, setJanela] = useState<"trancar" | "encerrar" | null>(null);
+  const [janela, setJanela] = useState<"trancar" | "encerrar" | "reativar" | null>(null);
   const [motivo, setMotivo] = useState("");
   const [inicio, setInicio] = useState(hoje);
   const [fim, setFim] = useState("");
@@ -31,7 +31,7 @@ export function SituacaoContrato({ alunoId, trancado, motivos, hoje }: Props) {
     });
   }
 
-  function abrir(qual: "trancar" | "encerrar") {
+  function abrir(qual: "trancar" | "encerrar" | "reativar") {
     setMotivo("");
     setErro(null);
     setJanela(qual);
@@ -40,7 +40,7 @@ export function SituacaoContrato({ alunoId, trancado, motivos, hoje }: Props) {
   return (
     <div className="flex flex-wrap items-center gap-2">
       {trancado ? (
-        <button type="button" disabled={salvando} className={BOTAO.primario} onClick={() => enviar({ tipo: "reativar" })}>
+        <button type="button" className={BOTAO.primario} onClick={() => abrir("reativar")}>
           Reativar
         </button>
       ) : (
@@ -53,15 +53,26 @@ export function SituacaoContrato({ alunoId, trancado, motivos, hoje }: Props) {
       </button>
       {erro && !janela && <p role="alert" className="text-sm text-accent">{erro}</p>}
 
-      <Janela aberta={janela !== null} onFechar={() => setJanela(null)} titulo={janela === "trancar" ? "Trancar matrícula" : "Encerrar contrato"}>
+      <Janela aberta={janela !== null} onFechar={() => setJanela(null)} titulo={janela === "trancar" ? "Trancar matrícula" : janela === "reativar" ? "Reativar matrícula" : "Encerrar contrato"}>
         <form
           className="flex flex-col gap-3"
           onSubmit={(e) => {
             e.preventDefault();
-            enviar(janela === "trancar" ? { tipo: "trancar", motivo, inicio, fim } : { tipo: "encerrar", motivo });
+            enviar(
+              janela === "trancar"
+                ? { tipo: "trancar", motivo, inicio, fim }
+                : janela === "reativar"
+                  ? { tipo: "reativar", aPartirDe: inicio }
+                  : { tipo: "encerrar", motivo },
+            );
           }}
         >
-          {janela === "trancar" ? (
+          {janela === "reativar" ? (
+            <>
+              <CampoTexto id="inicio" rotulo="Voltar a cobrar a partir de" type="date" value={inicio} onChange={(e) => setInicio(e.target.value)} required />
+              <p className="text-sm text-muted">As mensalidades canceladas que vencem a partir dessa data voltam a valer.</p>
+            </>
+          ) : janela === "trancar" ? (
             <>
               <CampoTexto id="motivo" rotulo="Motivo" value={motivo} onChange={(e) => setMotivo(e.target.value)} required />
               <CampoTexto id="inicio" rotulo="Início" type="date" value={inicio} onChange={(e) => setInicio(e.target.value)} required />
@@ -75,7 +86,7 @@ export function SituacaoContrato({ alunoId, trancado, motivos, hoje }: Props) {
             </>
           )}
           {erro && <p role="alert" className="text-sm text-accent">{erro}</p>}
-          <button type="submit" disabled={salvando || !motivo} className={BOTAO.primario}>
+          <button type="submit" disabled={salvando || (janela !== "reativar" && !motivo)} className={BOTAO.primario}>
             Confirmar
           </button>
         </form>

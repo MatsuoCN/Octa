@@ -14,6 +14,7 @@
  * passando `fonte: "api"` na chamada, sem mudar a variável global.
  */
 import * as mock from "@/lib/mockData";
+import type { ItemCadastro } from "@/lib/cadastros";
 import { diasAte, MENSALIDADES, proporcional, vencimentos } from "@/lib/contratos";
 import { diaDaSemanaDaData } from "@/lib/horarioEscola";
 import type {
@@ -1258,5 +1259,46 @@ export const marcarConferido = (alunoId: string) =>
       const aluno = porId(mock.alunos, alunoId, "alunos");
       aluno.conferir = false;
       return aluno;
+    },
+  });
+
+/* ======================================================================
+ * Cadastros do Administrativo
+ * ==================================================================== */
+
+/** Onde cada cadastro mora no mock. */
+const COLECOES: Record<string, () => ItemCadastro[]> = {};
+
+function colecao(nome: string): ItemCadastro[] {
+  const lista = COLECOES[nome]?.();
+  if (!lista) throw new ApiError("Cadastro desconhecido.", 404, `/${nome}`);
+  return lista;
+}
+
+export const getCadastro = (nome: string) =>
+  resolver<ItemCadastro[]>({ endpoint: `/cadastros/${nome}`, mock: () => structuredClone(colecao(nome)) });
+
+export const salvarCadastro = (nome: string, dados: Record<string, unknown> & { id?: string }) =>
+  resolver<ItemCadastro>({
+    endpoint: `/cadastros/${nome}`,
+    method: dados.id ? "PUT" : "POST",
+    body: dados,
+    mock: () => {
+      const lista = colecao(nome);
+      if (dados.id) return Object.assign(porId(lista, dados.id, nome), dados);
+      const item: ItemCadastro = { ativo: true, ...dados, id: `${nome}-${Date.now().toString(36)}` };
+      lista.push(item);
+      return item;
+    },
+  });
+
+export const alternarCadastro = (nome: string, id: string) =>
+  resolver<ItemCadastro>({
+    endpoint: `/cadastros/${nome}/${id}/ativo`,
+    method: "PATCH",
+    mock: () => {
+      const item = porId(colecao(nome), id, nome);
+      item.ativo = item.ativo === false;
+      return item;
     },
   });

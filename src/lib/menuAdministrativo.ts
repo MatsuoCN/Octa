@@ -1,0 +1,17 @@
+/** Itens do Administrativo: usados pelos cards da página e pelo submenu da sidebar. */
+import type { Acao } from "@/lib/permissoes";
+
+export interface ItemAdministrativo {
+  href: string;
+  titulo: string;
+  descricao: string;
+  permissao?: Acao;
+}
+
+export const ITENS_ADMINISTRATIVO: ItemAdministrativo[] = [
+  {
+    href: "/administrativo/modalidades",
+    titulo: "Modalidades",
+    descricao: "As 8 modalidades, quais a escola oferece e os níveis de graduação de cada uma.",
+  },
+];

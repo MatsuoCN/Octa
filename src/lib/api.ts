@@ -46,6 +46,7 @@ import type {
   TemplateMensagem,
   Pagamento,
   FormaPagamento,
+  FechamentoCaixa,
 } from "@/types";
 
 /* ======================================================================
@@ -883,3 +884,60 @@ export const registrarContato = (dados: Pick<Contato, "alunoId" | "tipo" | "text
   });
 
 export const getTemplates = () => resolver<TemplateMensagem[]>({ endpoint: "/templates", mock: mock.templates });
+
+/* ======================================================================
+ * Fechamento de caixa
+ * ==================================================================== */
+
+export const getFechamentos = () =>
+  resolver<FechamentoCaixa[]>({
+    endpoint: "/caixa/fechamentos",
+    mock: () => [...mock.fechamentos].sort((a, b) => b.data.localeCompare(a.data) || b.id.localeCompare(a.id)),
+  });
+
+export const fecharCaixa = (dados: { dinheiroContado: number; justificativa: string; por: string }) =>
+  resolver<FechamentoCaixa>({
+    endpoint: "/caixa/hoje/fechar",
+    method: "POST",
+    body: dados,
+    mock: () => {
+      exigirCaixaAberto();
+      const caixa = caixaComPagamentos();
+      const esperado = caixa.lancamentos.find((l) => l.formaPagamento === "dinheiro")?.valor ?? 0;
+      const diferenca = Math.round((dados.dinheiroContado - esperado) * 100) / 100;
+      const justificativa = dados.justificativa.trim() || null;
+      if (!(dados.dinheiroContado >= 0)) throw new ApiError("Digite o dinheiro contado.", 422, "/caixa");
+      if (diferenca !== 0 && !justificativa) throw new ApiError("Explique a diferença.", 422, "/caixa");
+      const fechamento: FechamentoCaixa = {
+        id: `fec-${Date.now().toString(36)}`,
+        data: caixa.data,
+        total: caixa.lancamentos.reduce((s, l) => s + l.valor, 0),
+        dinheiroContado: dados.dinheiroContado,
+        diferenca,
+        justificativa,
+        fechadoPor: dados.por,
+        reabertoPor: null,
+      };
+      mock.fechamentos.push(fechamento);
+      Object.assign(mock.caixaDoDia, {
+        status: "fechado",
+        dinheiroContado: dados.dinheiroContado,
+        justificativaDiferenca: justificativa,
+        fechadoEm: new Date().toISOString(),
+      });
+      return fechamento;
+    },
+  });
+
+export const reabrirCaixa = (por: string) =>
+  resolver<Caixa>({
+    endpoint: "/caixa/hoje/reabrir",
+    method: "POST",
+    body: { por },
+    mock: () => {
+      const ultimo = mock.fechamentos.filter((f) => f.data === mock.caixaDoDia.data && !f.reabertoPor).at(-1);
+      if (ultimo) ultimo.reabertoPor = por;
+      Object.assign(mock.caixaDoDia, { status: "aberto", dinheiroContado: null, justificativaDiferenca: null, fechadoEm: null });
+      return mock.caixaDoDia;
+    },
+  });

@@ -31,6 +31,7 @@ import type {
   Contato,
   TemplateMensagem,
   Pagamento,
+  FechamentoCaixa,
 } from "@/types";
 
 /** Data de referência dos mocks. Mantém os dados coerentes entre si (vencimentos, atrasos). */
@@ -567,3 +568,8 @@ export const templates: TemplateMensagem[] = [
 /* ---------- Pagamentos lançados no Octa ---------- */
 
 export const pagamentos: Pagamento[] = [];
+
+export const fechamentos: FechamentoCaixa[] = [
+  { id: "fec-1", data: "2026-10-07", total: 1875, dinheiroContado: 230, diferenca: -10, justificativa: "Troco a mais para um aluno.", fechadoPor: "Rafael", reabertoPor: null },
+  { id: "fec-2", data: "2026-10-06", total: 2410, dinheiroContado: 120, diferenca: 0, justificativa: null, fechadoPor: "Rafael", reabertoPor: null },
+];

@@ -404,3 +404,15 @@ export interface Pagamento {
   valor: number;
   data: string;
 }
+
+/** Um fechamento de caixa (FINANCEIRO-06), com a reabertura quando houver. */
+export interface FechamentoCaixa {
+  id: Id;
+  data: string;
+  total: number;
+  dinheiroContado: number;
+  diferenca: number;
+  justificativa: string | null;
+  fechadoPor: string;
+  reabertoPor: string | null;
+}

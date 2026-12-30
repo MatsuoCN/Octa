@@ -677,3 +677,11 @@ export const lotes: LoteImportacao[] = [
     criados: { alunos: [], vinculos: [], planos: [], contratos: [], parcelas: [] },
   },
 ];
+
+/** Conta de pagamento e notificações, por escola (CONFIG-08). Começa com o exemplo. */
+export const ajustes: Record<string, import("@/types").Ajustes> = {};
+
+export const ajustesDeExemplo: import("@/types").Ajustes = {
+  conta: { banco: "Banco de exemplo (000)", agencia: "0001", conta: "12345-6", titular: "Escola Pa-Kua" },
+  notificacoes: { vencimento: true, diasAntes: 3, atraso: true, aula: false },
+};

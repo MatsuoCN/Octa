@@ -58,6 +58,7 @@ import type {
   ItemDoAluno,
   PerfilAcesso,
   LoteImportacao,
+  Ajustes,
 } from "@/types";
 
 /* ======================================================================
@@ -1718,5 +1719,30 @@ export const desfazerLote = (loteId: string) =>
       }
       lote.desfeito = true;
       return null;
+    },
+  });
+
+/* ======================================================================
+ * Conta de pagamento e notificações (CONFIG-08)
+ * ==================================================================== */
+
+const ajustesDaEscola = () => (mock.ajustes[mock.escolaAtualId] ??= structuredClone(mock.ajustesDeExemplo));
+
+export const getAjustes = () => resolver<Ajustes>({ endpoint: "/ajustes", mock: () => structuredClone(ajustesDaEscola()) });
+
+export const salvarAjustes = (dados: Partial<Ajustes>) =>
+  resolver<Ajustes>({
+    endpoint: "/ajustes",
+    method: "PATCH",
+    body: dados,
+    mock: () => {
+      if (dados.conta && Object.values(dados.conta).some((v) => !v.trim())) {
+        throw new ApiError("Preencha todos os dados da conta.", 422, "/ajustes");
+      }
+      const dias = dados.notificacoes?.diasAntes;
+      if (dias !== undefined && !(Number.isInteger(dias) && dias >= 1 && dias <= 30)) {
+        throw new ApiError("Os dias antes do vencimento vão de 1 a 30.", 422, "/ajustes");
+      }
+      return structuredClone(Object.assign(ajustesDaEscola(), dados));
     },
   });

@@ -461,3 +461,9 @@ export interface LoteImportacao {
   desfeito: boolean;
   criados: { alunos: Id[]; vinculos: Id[]; planos: Id[]; contratos: Id[]; parcelas: Id[] };
 }
+
+/** Conta que vai receber os pagamentos e lembretes automáticos (CONFIG-08). */
+export interface Ajustes {
+  conta: { banco: string; agencia: string; conta: string; titular: string };
+  notificacoes: { vencimento: boolean; diasAntes: number; atraso: boolean; aula: boolean };
+}

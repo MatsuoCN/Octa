@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import Link from "next/link";
+import { BOTAO } from "@/components/ui/Botao";
 import { PageHeader } from "@/components/PageHeader";
 import { ErroAoCarregar } from "@/components/ui/Erro";
 import { SePuder } from "@/components/Permissao";
@@ -19,11 +21,16 @@ export default function TurmasPage() {
         titulo="Turmas"
         descricao="Grade semanal das modalidades ativas. Toque em uma turma para ver os alunos."
         acoes={
+          <>
+          <Link href="/turmas/presencas" className={BOTAO.secundario}>
+            Presenças
+          </Link>
           <SePuder acao="cadastrar_turma">
             <Suspense fallback={null}>
               <NovaTurma />
             </Suspense>
           </SePuder>
+          </>
         }
       />
       <Suspense fallback={<CarregandoGrade />}>

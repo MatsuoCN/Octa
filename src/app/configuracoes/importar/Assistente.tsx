@@ -1,11 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { BOTAO } from "@/components/ui/Botao";
 import type { Mapeamento } from "@/lib/importacao/colunas";
+import { prepararDados, type Correcao } from "@/lib/importacao/dados";
 import type { ArquivoLido } from "@/lib/importacao/leitura";
+import { conferir } from "./actions";
 import { Arquivos } from "./Arquivos";
 import { Colunas, mapaInicial } from "./Colunas";
+import { Revisao, type Existentes } from "./Revisao";
 
 const ETAPAS = ["Origem", "Arquivos", "Colunas", "Revisão", "Importar"];
 const CHAVE_MAPA = "octa-mapeamento-importacao";
@@ -18,13 +21,23 @@ function lerMapaSalvo(): Mapeamento {
   }
 }
 
-export function Assistente() {
+interface Props {
+  planos: { id: string; nome: string }[];
+}
+
+export function Assistente({ planos }: Props) {
   const [etapa, setEtapa] = useState(0);
   const [origem, setOrigem] = useState<"nextfit" | "generica" | null>(null);
   const [arquivos, setArquivos] = useState<ArquivoLido[]>([]);
   const [mapa, setMapa] = useState<Mapeamento>({});
   const [salvarMapa, setSalvarMapa] = useState(true);
+  const [correcoes, setCorrecoes] = useState<Record<string, Correcao>>({});
+  const [mapaPlanos, setMapaPlanos] = useState<Record<string, string>>({});
+  const [existentes, setExistentes] = useState<Existentes>({});
+  const [conferindo, iniciar] = useTransition();
   const reconhecidos = arquivos.filter((a) => a.tipo);
+  const { alunos, unidos } = etapa >= 3 ? prepararDados(reconhecidos, mapa, correcoes) : { alunos: [], unidos: 0 };
+
   function continuar() {
     if (etapa === 1) setMapa(mapaInicial(reconhecidos, lerMapaSalvo()));
     if (etapa === 2) {
@@ -35,11 +48,19 @@ export function Assistente() {
           // Sem armazenamento, só não lembra na próxima vez.
         }
       }
+      const preparados = prepararDados(reconhecidos, mapa, correcoes).alunos;
+      iniciar(async () => setExistentes(await conferir(preparados)));
     }
     setEtapa(etapa + 1);
   }
 
-  const podeContinuar = [!!origem, reconhecidos.length > 0, Object.values(mapa).includes("nome"), false][etapa];
+  function corrigir(chave: string, correcao: Correcao) {
+    const novas = { ...correcoes, [chave]: correcao };
+    setCorrecoes(novas);
+    iniciar(async () => setExistentes(await conferir(prepararDados(reconhecidos, mapa, novas).alunos)));
+  }
+
+  const podeContinuar = [!!origem, reconhecidos.length > 0, Object.values(mapa).includes("nome"), !conferindo && alunos.length > 0][etapa];
 
   return (
     <div className="mt-4 flex max-w-4xl flex-col gap-4">
@@ -94,6 +115,17 @@ export function Assistente() {
 
       {etapa === 1 && origem && <Arquivos origem={origem} arquivos={arquivos} onMudar={setArquivos} />}
       {etapa === 2 && <Colunas arquivos={reconhecidos} mapa={mapa} onMudar={setMapa} salvar={salvarMapa} onSalvar={setSalvarMapa} />}
+      {etapa === 3 && (
+        <Revisao
+          alunos={alunos}
+          unidos={unidos}
+          existentes={existentes}
+          planos={planos}
+          mapaPlanos={mapaPlanos}
+          onPlanos={setMapaPlanos}
+          onCorrigir={corrigir}
+        />
+      )}
       <div className="flex gap-2">
         {etapa > 0 && (
           <button type="button" className={BOTAO.secundario} onClick={() => setEtapa(etapa - 1)}>

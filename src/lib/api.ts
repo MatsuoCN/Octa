@@ -18,6 +18,8 @@ import { CADASTROS, type ItemCadastro } from "@/lib/cadastros";
 import { diasAte, MENSALIDADES, proporcional, vencimentos } from "@/lib/contratos";
 import { aplicarCupom } from "@/lib/cupons";
 import { diaDaSemanaDaData } from "@/lib/horarioEscola";
+import type { AlunoImportado } from "@/lib/importacao/dados";
+import { semAcento } from "@/lib/importacao/leitura";
 import { definirPermissao, type Acao } from "@/lib/permissoes";
 import type {
   Aluno,
@@ -1456,3 +1458,34 @@ export const salvarDadosDaEscola = (dados: Pick<Escola, "nome" | "cnpj" | "cep" 
 /** Arquivos de exemplo da NextFit (CONFIG-03). */
 export const getArquivosDeExemplo = () =>
   resolver<{ nome: string; conteudo: string }[]>({ endpoint: "/importacoes/exemplos", mock: mock.arquivosDeExemplo });
+
+/* ======================================================================
+ * Importação (CONFIG-05)
+ * ==================================================================== */
+
+type ChaveDeBusca = Pick<AlunoImportado, "chave" | "cpf" | "telefone" | "nome" | "nascimento">;
+
+/** Quem da planilha já existe na federação. CPFs mascarados do mock não entram na comparação. */
+function acharNaFederacao(a: ChaveDeBusca) {
+  return mock.alunos.find(
+    (x) =>
+      (a.cpf.length === 11 && x.cpf !== null && soDigitos(x.cpf) === a.cpf) ||
+      (a.telefone !== "" && soDigitos(x.telefone) === soDigitos(a.telefone) && (!a.nascimento || x.dataNascimento === a.nascimento)) ||
+      (a.nascimento !== "" && x.dataNascimento === a.nascimento && semAcento(x.nome) === semAcento(a.nome)),
+  );
+}
+
+export const conferirExistentes = (chaves: ChaveDeBusca[]) =>
+  resolver<Record<string, "aqui" | "outra_escola">>({
+    endpoint: "/importacoes/conferir",
+    method: "POST",
+    body: chaves,
+    mock: () =>
+      Object.fromEntries(
+        chaves.flatMap((c) => {
+          const achado = acharNaFederacao(c);
+          return achado ? [[c.chave, achado.escolaIds.includes(mock.escolaAtualId) ? "aqui" : "outra_escola"]] : [];
+        }),
+      ),
+  });
+

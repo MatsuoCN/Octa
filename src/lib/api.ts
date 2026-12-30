@@ -48,6 +48,7 @@ import type {
   Pagamento,
   FormaPagamento,
   FechamentoCaixa,
+  ItemDoAluno,
 } from "@/types";
 
 /* ======================================================================
@@ -1233,4 +1234,16 @@ export const concederCredito = (alunoId: string, valor: number) =>
       aluno.creditos = Math.round((aluno.creditos + valor) * 100) / 100;
       return aluno;
     },
+  });
+
+export const getVendasDoAluno = (alunoId: string) =>
+  resolver<ItemDoAluno[]>({
+    endpoint: `/alunos/${alunoId}/vendas`,
+    mock: () => mock.vendas.filter((v) => v.alunoId === alunoId),
+  });
+
+export const getServicosDoAluno = (alunoId: string) =>
+  resolver<ItemDoAluno[]>({
+    endpoint: `/alunos/${alunoId}/servicos`,
+    mock: () => mock.servicosContratados.filter((v) => v.alunoId === alunoId),
   });

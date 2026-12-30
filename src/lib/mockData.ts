@@ -32,6 +32,7 @@ import type {
   TemplateMensagem,
   Pagamento,
   FechamentoCaixa,
+  ItemDoAluno,
 } from "@/types";
 
 /** Data de referência dos mocks. Mantém os dados coerentes entre si (vencimentos, atrasos). */
@@ -572,4 +573,15 @@ export const pagamentos: Pagamento[] = [];
 export const fechamentos: FechamentoCaixa[] = [
   { id: "fec-1", data: "2026-10-07", total: 1875, dinheiroContado: 230, diferenca: -10, justificativa: "Troco a mais para um aluno.", fechadoPor: "Rafael", reabertoPor: null },
   { id: "fec-2", data: "2026-10-06", total: 2410, dinheiroContado: 120, diferenca: 0, justificativa: null, fechadoPor: "Rafael", reabertoPor: null },
+];
+
+export const vendas: ItemDoAluno[] = [
+  { id: "ven-1", alunoId: "alu-01", descricao: "Uniforme (kimono)", data: "2026-08-12", valor: 180 },
+  { id: "ven-2", alunoId: "alu-01", descricao: "Faixa amarela", data: "2026-09-20", valor: 45 },
+  { id: "ven-3", alunoId: "alu-02", descricao: "Apostila", data: "2026-09-02", valor: 60 },
+];
+
+export const servicosContratados: ItemDoAluno[] = [
+  { id: "srv-1", alunoId: "alu-01", descricao: "Aula particular de Arco e Flecha", data: "2026-09-28", valor: 120 },
+  { id: "srv-2", alunoId: "alu-03", descricao: "Exame de graduação", data: "2026-10-03", valor: 90 },
 ];

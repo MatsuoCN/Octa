@@ -422,3 +422,12 @@ export interface FechamentoCaixa {
   fechadoPor: string;
   reabertoPor: string | null;
 }
+
+/** Venda avulsa ou serviço do aluno (ALUNOS-14). */
+export interface ItemDoAluno {
+  id: Id;
+  alunoId: Id;
+  descricao: string;
+  data: string;
+  valor: number;
+}

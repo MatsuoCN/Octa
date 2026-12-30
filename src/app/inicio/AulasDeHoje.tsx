@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { ErroAoCarregar } from "@/components/ui/Erro";
 import Link from "next/link";
 import { ArrowRight, ClipboardCheck, DoorOpen, User } from "lucide-react";
 import type { AulaDoDia } from "@/lib/aulasDeHoje";
@@ -13,7 +14,7 @@ export async function AulasDeHoje() {
   if (!aulas) {
     return (
       <Moldura>
-        <p className="p-4 text-sm text-muted">Não foi possível carregar as aulas. Verifique o backend ou use os dados mockados.</p>
+        <ErroAoCarregar mensagem="Não foi possível carregar as aulas." />
       </Moldura>
     );
   }

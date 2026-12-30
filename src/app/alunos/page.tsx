@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ErroAoCarregar } from "@/components/ui/Erro";
 import { Suspense } from "react";
 import { Send, UserPlus } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
@@ -51,7 +52,7 @@ async function buscarDadosAlunos() {
 
 async function ConteudoAlunos() {
   const dados = await buscarDadosAlunos();
-  if (!dados) return <ErroAoCarregar />;
+  if (!dados) return <ErroAoCarregar mensagem="Não foi possível carregar os alunos." />;
   if (dados.alunos.length === 0) return <SemAlunos />;
 
   const linhas = montarLinhasAlunos(dados.alunos, dados.catalogos);
@@ -158,14 +159,6 @@ function CarregandoLista() {
         ))}
       </div>
     </div>
-  );
-}
-
-function ErroAoCarregar() {
-  return (
-    <p className="mt-6 rounded-xl border border-line bg-surface p-6 text-sm text-muted">
-      Não foi possível carregar os alunos. Verifique o backend ou use os dados mockados.
-    </p>
   );
 }
 

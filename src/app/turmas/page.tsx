@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Plus } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
+import { ErroAoCarregar } from "@/components/ui/Erro";
 import { SePuder } from "@/components/Permissao";
 import { getInstrutores, getModalidades, getTurmas } from "@/lib/api";
 import { montarGradeSemanal } from "@/lib/turmas";
@@ -43,7 +44,7 @@ async function buscarDadosTurmas() {
 
 async function ConteudoTurmas() {
   const dados = await buscarDadosTurmas();
-  if (!dados) return <ErroAoCarregar />;
+  if (!dados) return <ErroAoCarregar mensagem="Não foi possível carregar as turmas." />;
   if (dados.turmas.length === 0) return <SemTurmas />;
 
   return (
@@ -79,14 +80,6 @@ function CarregandoGrade() {
       <div className="h-5 w-40 animate-pulse rounded bg-line" />
       <div className="mt-6 h-[28rem] animate-pulse rounded-xl border border-line bg-surface" />
     </div>
-  );
-}
-
-function ErroAoCarregar() {
-  return (
-    <p className="mt-6 rounded-xl border border-line bg-surface p-6 text-sm text-muted">
-      Não foi possível carregar as turmas. Verifique o backend ou use os dados mockados.
-    </p>
   );
 }
 

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { ErroAoCarregar } from "@/components/ui/Erro";
 import Link from "next/link";
 import { ArrowRight, MessageCircle } from "lucide-react";
 import { Avatar } from "@/components/ui/Avatar";
@@ -30,7 +31,7 @@ export async function CobrarHoje() {
   if (!dados) {
     return (
       <Moldura>
-        <p className="p-4 text-sm text-muted">Não foi possível carregar as cobranças. Verifique o backend ou use os dados mockados.</p>
+        <ErroAoCarregar mensagem="Não foi possível carregar as cobranças." />
       </Moldura>
     );
   }

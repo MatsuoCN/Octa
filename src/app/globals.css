@@ -109,3 +109,18 @@ body:has([data-tela-cheia]:not([hidden]):not([style*="display: none"])) .casca-l
     animation: none !important;
   }
 }
+
+/* Esqueleto de carregamento (BASE-04). Para de brilhar com "reduzir movimento". */
+.esqueleto {
+  background: linear-gradient(90deg, var(--line) 25%, var(--surface-2) 50%, var(--line) 75%) 0 0 / 200% 100%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .esqueleto {
+    animation: brilho 1.4s linear infinite;
+  }
+}
+@keyframes brilho {
+  to {
+    background-position: -200% 0;
+  }
+}

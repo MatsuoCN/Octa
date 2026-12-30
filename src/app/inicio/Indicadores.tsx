@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { ErroAoCarregar } from "@/components/ui/Erro";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { getIndicadoresInicio } from "@/lib/api";
@@ -16,9 +17,7 @@ export async function Indicadores() {
 
   if (!dados) {
     return (
-      <p className="mt-6 rounded-xl border border-line bg-surface p-4 text-sm text-muted">
-        Não foi possível carregar os indicadores. Verifique o backend ou use os dados mockados.
-      </p>
+      <ErroAoCarregar mensagem="Não foi possível carregar os indicadores." />
     );
   }
 

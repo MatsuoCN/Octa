@@ -37,6 +37,25 @@ export const moeda = (v: unknown) => Number(v).toLocaleString("pt-BR", { style: 
 export const positivo = (v: unknown) => Number(v) > 0;
 
 export const CADASTROS = {
+  metas: {
+    titulo: "Metas",
+    descricao: "Os números combinados para cada mês. O progresso aparece no Início.",
+    singular: "meta",
+    permissao: "configurar_modalidades",
+    campos: [
+      { nome: "mes", rotulo: "Mês (AAAA-MM)", tipo: "texto" },
+      { nome: "matriculas", rotulo: "Matrículas novas", tipo: "numero" },
+      { nome: "receita", rotulo: "Receita (R$)", tipo: "numero" },
+      { nome: "ativos", rotulo: "Alunos ativos", tipo: "numero" },
+    ],
+    nomeDo: (i) => String(i.mes),
+    resumo: (i) => `${i.matriculas} matrículas novas · ${moeda(i.receita)} · ${i.ativos} alunos ativos`,
+    validar: (i) => {
+      if (!/^\\d{4}-(0[1-9]|1[0-2])$/.test(String(i.mes))) return "Escreva o mês como 2026-10.";
+      return positivo(i.matriculas) && positivo(i.receita) && positivo(i.ativos) ? undefined : "As metas precisam ser maiores que zero.";
+    },
+  },
+
   cupons: {
     titulo: "Cupom de desconto",
     descricao: "Descontos com regra, sem ajuste manual no valor.",

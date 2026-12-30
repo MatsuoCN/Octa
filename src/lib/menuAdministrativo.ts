@@ -24,4 +24,5 @@ export const ITENS_ADMINISTRATIVO: ItemAdministrativo[] = [
   { href: "/administrativo/permissoes", titulo: "Perfil de acesso", descricao: "O que cada perfil pode fazer.", permissao: "gerenciar_usuarios" },
   { href: "/administrativo/servicos", titulo: "Serviços", descricao: "Aula particular, curso intensivo e terapêutico." },
   { href: "/administrativo/cupons", titulo: "Cupom de desconto", descricao: "Códigos, validade e limite de uso." },
+  { href: "/administrativo/metas", titulo: "Metas", descricao: "Matrículas, receita e alunos ativos do mês." },
 ];

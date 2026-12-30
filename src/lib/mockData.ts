@@ -617,3 +617,5 @@ export const cupons: Cupom[] = [
   { id: "cup-2", codigo: "INVERNO", tipo: "fixo", valor: 30, validade: "2026-08-31", limite: 20, usos: 12, planoIds: [], ativo: true },
   { id: "cup-3", codigo: "AMIGO", tipo: "fixo", valor: 40, validade: "2026-12-31", limite: 5, usos: 5, planoIds: [], ativo: true },
 ];
+
+export const metas = [{ id: "meta-1", mes: "2026-10", matriculas: 10, receita: 30000, ativos: 150, ativo: true }];

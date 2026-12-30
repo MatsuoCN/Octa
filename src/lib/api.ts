@@ -1294,6 +1294,8 @@ export const marcarConferido = (alunoId: string) =>
 
 /** Onde cada cadastro mora no mock. */
 const COLECOES: Record<string, () => ItemCadastro[]> = {
+  metas: () => mock.metas as unknown as ItemCadastro[],
+
   cupons: () => mock.cupons as unknown as ItemCadastro[],
 
   servicos: () => mock.catalogoServicos as unknown as ItemCadastro[],

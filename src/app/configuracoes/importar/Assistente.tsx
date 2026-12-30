@@ -2,12 +2,16 @@
 
 import { useState } from "react";
 import { BOTAO } from "@/components/ui/Botao";
+import type { ArquivoLido } from "@/lib/importacao/leitura";
+import { Arquivos } from "./Arquivos";
 
 export const ETAPAS = ["Origem", "Arquivos", "Colunas", "Revisão", "Importar"];
 
 export function Assistente() {
   const [etapa, setEtapa] = useState(0);
   const [origem, setOrigem] = useState<"nextfit" | "generica" | null>(null);
+  const [arquivos, setArquivos] = useState<ArquivoLido[]>([]);
+  const reconhecidos = arquivos.filter((a) => a.tipo);
 
   return (
     <div className="mt-4 flex max-w-3xl flex-col gap-4">
@@ -51,6 +55,8 @@ export function Assistente() {
         </>
       )}
 
+      {etapa === 1 && origem && <Arquivos origem={origem} arquivos={arquivos} onMudar={setArquivos} />}
+
       <div className="flex gap-2">
         {etapa > 0 && (
           <button type="button" className={BOTAO.secundario} onClick={() => setEtapa(etapa - 1)}>
@@ -59,6 +65,11 @@ export function Assistente() {
         )}
         {etapa === 0 && (
           <button type="button" className={BOTAO.primario} disabled={!origem} onClick={() => setEtapa(1)}>
+            Continuar
+          </button>
+        )}
+        {etapa === 1 && (
+          <button type="button" className={BOTAO.primario} disabled={reconhecidos.length === 0} onClick={() => setEtapa(2)}>
             Continuar
           </button>
         )}

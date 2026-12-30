@@ -619,3 +619,42 @@ export const cupons: Cupom[] = [
 ];
 
 export const metas = [{ id: "meta-1", mes: "2026-10", matriculas: 10, receita: 30000, ativos: 150, ativo: true }];
+
+/* ---------- Arquivos de exemplo da NextFit (BASE-03), com dados fictícios ---------- */
+
+export const arquivosDeExemplo: { nome: string; conteudo: string }[] = [
+  {
+    nome: "Clientes.csv",
+    conteudo: [
+      "Nome;CPF;Celular;E-mail;Data Nascimento;Endereço;Data Cadastro;Situação;Contrato;Início Contrato;Fim Contrato;Observação",
+      "MARIA CLARA SOARES;52998224725;85987651001;maria.soares@exemplo.com;12/03/1994;Rua das Flores, 10;05/02/2025;Ativo;1 modalidade · 2x por semana;05/02/2026;;Veio por indicação",
+      "joaquim de souza;111.444.777-35;987651002;;08/11/1988;Rua A, 200;10/06/2025;Ativo;2 modalidades · 4x por semana;10/06/2026;;",
+      "Pedro Lucas Lima;39053344700;85987651003;;01/07/2000;;11/01/2026;Ativo;1 modalidade · 2x por semana;11/01/2026;;",
+      ";;85987651004;;;;12/01/2026;Ativo;;;;",
+      "Luana Matos;12345678909;85987651005;luana@exemplo.com;23/09/1991;;03/03/2026;Ativo;Plano Família;03/03/2026;;",
+      "LUANA MATOS;123.456.789-09;85987651005;;23/09/1991;;03/03/2026;Ativo;Plano Família;03/03/2026;;",
+      "Rafaela Nogueira;;85987651006;;14/05/2013;;20/04/2026;Ativo;1 modalidade · 2x por semana;20/04/2026;;Responsável: Ana Nogueira",
+      "Tiago Menezes;;85993217788;tiago.menezes@email.com;21/08/1995;;10/02/2024;Ativo;2 modalidades · 4x por semana;10/02/2026;;",
+    ].join("\n"),
+  },
+  {
+    nome: "Clientes por contrato.csv",
+    conteudo: [
+      "Cliente;CPF;Contrato;Valor;Início Contrato;Fim Contrato;Dia Vencimento;Graduação",
+      "MARIA CLARA SOARES;52998224725;1 modalidade · 2x por semana;220,00;05/02/2026;;5;Amarela",
+      "joaquim de souza;11144477735;2 modalidades · 4x por semana;320,00;10/06/2026;;10;Branca",
+      "Luana Matos;12345678909;Plano Família;380,00;03/03/2026;;3;",
+    ].join("\n"),
+  },
+  {
+    nome: "Contas a receber.csv",
+    conteudo: [
+      "Cliente;CPF;Descrição;Vencimento;Valor;Pago em",
+      "MARIA CLARA SOARES;52998224725;Mensalidade set/26;05/09/2026;220,00;04/09/2026",
+      "MARIA CLARA SOARES;52998224725;Mensalidade out/26;05/10/2026;220,00;",
+      "joaquim de souza;11144477735;Mensalidade out/26;10/10/2026;320,00;",
+      "joaquim de souza;11144477735;Mensalidade jan/24;10/01/2024;290,00;08/01/2024",
+      "Luana Matos;12345678909;Mensalidade out/26;03/10/2026;380,00;",
+    ].join("\n"),
+  },
+];

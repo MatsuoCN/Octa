@@ -1452,3 +1452,7 @@ export const salvarDadosDaEscola = (dados: Pick<Escola, "nome" | "cnpj" | "cep" 
       return Object.assign(porId(mock.escolas, mock.escolaAtualId, "escolas"), dados);
     },
   });
+
+/** Arquivos de exemplo da NextFit (CONFIG-03). */
+export const getArquivosDeExemplo = () =>
+  resolver<{ nome: string; conteudo: string }[]>({ endpoint: "/importacoes/exemplos", mock: mock.arquivosDeExemplo });

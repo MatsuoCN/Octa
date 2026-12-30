@@ -18,7 +18,8 @@ import { CADASTROS, type ItemCadastro } from "@/lib/cadastros";
 import { diasAte, MENSALIDADES, proporcional, vencimentos } from "@/lib/contratos";
 import { aplicarCupom } from "@/lib/cupons";
 import { diaDaSemanaDaData } from "@/lib/horarioEscola";
-import type { AlunoImportado } from "@/lib/importacao/dados";
+import { cpfValido } from "@/lib/cadastroAluno";
+import { parcelasQueEntram, type AlunoImportado } from "@/lib/importacao/dados";
 import { semAcento } from "@/lib/importacao/leitura";
 import { definirPermissao, type Acao } from "@/lib/permissoes";
 import type {
@@ -55,6 +56,7 @@ import type {
   FechamentoCaixa,
   ItemDoAluno,
   PerfilAcesso,
+  LoteImportacao,
 } from "@/types";
 
 /* ======================================================================
@@ -1460,8 +1462,10 @@ export const getArquivosDeExemplo = () =>
   resolver<{ nome: string; conteudo: string }[]>({ endpoint: "/importacoes/exemplos", mock: mock.arquivosDeExemplo });
 
 /* ======================================================================
- * Importação (CONFIG-05)
+ * Importação (CONFIG-03 a 07)
  * ==================================================================== */
+
+export const PRAZO_DESFAZER_DIAS = 7;
 
 type ChaveDeBusca = Pick<AlunoImportado, "chave" | "cpf" | "telefone" | "nome" | "nascimento">;
 
@@ -1489,3 +1493,177 @@ export const conferirExistentes = (chaves: ChaveDeBusca[]) =>
       ),
   });
 
+export const getLotes = () =>
+  resolver<(LoteImportacao & { noPrazo: boolean })[]>({
+    endpoint: "/importacoes",
+    mock: () =>
+      structuredClone(mock.lotes)
+        .reverse()
+        .map((l) => ({ ...l, noPrazo: Date.now() - Date.parse(l.data) <= PRAZO_DESFAZER_DIAS * 86_400_000 })),
+  });
+
+export const iniciarLote = (origem: "nextfit" | "generica", por: string) =>
+  resolver<string>({
+    endpoint: "/importacoes",
+    method: "POST",
+    body: { origem, por },
+    mock: () => {
+      const lote: LoteImportacao = {
+        id: `lot-${Date.now().toString(36)}`,
+        numero: mock.lotes.length + 1,
+        data: new Date().toISOString().slice(0, 10),
+        por,
+        origem,
+        quantidades: { alunos: 0, vinculos: 0, planos: 0, contratos: 0, parcelas: 0, ignorados: 0 },
+        desfeito: false,
+        criados: { alunos: [], vinculos: [], planos: [], contratos: [], parcelas: [] },
+      };
+      mock.lotes.push(lote);
+      return lote.id;
+    },
+  });
+
+/** Importa uma parte do lote. Ordem: aluno, plano, contrato, parcelas, graduação. */
+export const importarNoLote = (loteId: string, alunos: AlunoImportado[], mapaPlanos: Record<string, string>) =>
+  resolver<LoteImportacao["quantidades"]>({
+    endpoint: `/importacoes/${loteId}/alunos`,
+    method: "POST",
+    body: { alunos, mapaPlanos },
+    mock: () => {
+      const lote = porId(mock.lotes, loteId, "importacoes");
+      const q = lote.quantidades;
+      const hoje = mock.DATA_REFERENCIA;
+      for (const dados of alunos) {
+        const existente = acharNaFederacao(dados);
+        if (dados.erros.length || !dados.nome || (dados.cpf && !cpfValido(dados.cpf)) || existente?.escolaIds.includes(mock.escolaAtualId)) {
+          q.ignorados += 1;
+          continue;
+        }
+        if (existente) {
+          existente.escolaIds.push(mock.escolaAtualId);
+          lote.criados.vinculos.push(existente.id);
+          q.vinculos += 1;
+          continue;
+        }
+        const alunoId = `alu-imp-${lote.numero}-${lote.criados.alunos.length + 1}`;
+        const modalidade = mock.modalidades.find((m) => semAcento(m.nome) === semAcento(dados.modalidade));
+        const nivel = modalidade?.niveis.find((n) => semAcento(n.nome) === semAcento(dados.graduacao));
+        const aluno: Aluno = {
+          id: alunoId,
+          nome: dados.nome,
+          dataNascimento: dados.nascimento,
+          genero: "Não declarado",
+          cpf: dados.cpf || null,
+          telefone: dados.telefone,
+          email: dados.email || null,
+          status: "inativo",
+          verificado: false,
+          alunoDesde: dados.cadastro || hoje,
+          escolaIds: [mock.escolaAtualId],
+          modalidadeIds: modalidade ? [modalidade.id] : [],
+          turmaIds: [],
+          contratoAtivoId: null,
+          valorEmAtraso: 0,
+          creditos: 0,
+          graduacoes: [],
+          observacoes: [dados.endereco && `Endereço: ${dados.endereco}`, dados.graduacao && !nivel && `Graduação na planilha: ${dados.graduacao}`]
+            .filter(Boolean)
+            .join("\n"),
+          conferir: true,
+        };
+        mock.alunos.push(aluno);
+        lote.criados.alunos.push(alunoId);
+        q.alunos += 1;
+
+        if (dados.plano) {
+          let plano = mock.planos.find((p) => p.id === mapaPlanos[dados.plano]) ?? mock.planos.find((p) => p.nome === dados.plano);
+          if (!plano) {
+            plano = {
+              id: `pln-imp-${lote.numero}-${lote.criados.planos.length + 1}`,
+              nome: dados.plano,
+              valorMensal: dados.valorPlano || dados.parcelas.at(-1)?.valor || 0,
+              quantidadeModalidades: 1,
+              aulasPorSemana: null,
+              vigencia: "mensal",
+              ativo: true,
+            };
+            mock.planos.push(plano);
+            lote.criados.planos.push(plano.id);
+            q.planos += 1;
+          }
+          const contratoId = `ctr-imp-${lote.numero}-${lote.criados.contratos.length + 1}`;
+          const valorMensal = dados.valorPlano || plano.valorMensal;
+          const inicio = dados.inicio || aluno.alunoDesde;
+          const formaPagamento: FormaPagamento = "pix";
+          mock.contratos.push({
+            id: contratoId,
+            numero: `IMP-${lote.numero}-${lote.criados.contratos.length + 1}`,
+            alunoId,
+            planoId: plano.id,
+            modalidadeIds: aluno.modalidadeIds,
+            valorMensal,
+            diaVencimento: dados.diaVencimento || Number(dados.parcelas.at(-1)?.vencimento.slice(8)) || Number(inicio.slice(8)),
+            inicio,
+            fim: dados.fim || null,
+            status: "ativo",
+            formaPagamento,
+            versoes: [{ versao: 1, data: inicio, descricao: "Importado", planoId: plano.id, valorMensal }],
+          });
+          lote.criados.contratos.push(contratoId);
+          q.contratos += 1;
+          aluno.contratoAtivoId = contratoId;
+          aluno.status = "em_dia";
+
+          for (const p of parcelasQueEntram(dados.parcelas, hoje)) {
+            const id = `par-imp-${lote.numero}-${lote.criados.parcelas.length + 1}`;
+            mock.parcelas.push({
+              id,
+              contratoId,
+              alunoId,
+              descricao: p.descricao,
+              vencimento: p.vencimento,
+              valor: p.valor,
+              situacao: p.pagaEm ? "paga" : p.vencimento < hoje ? "atrasada" : "a_vencer",
+              formaPagamento,
+              pagaEm: p.pagaEm,
+            });
+            lote.criados.parcelas.push(id);
+            q.parcelas += 1;
+          }
+          atualizarSituacaoDoAluno(alunoId);
+        }
+        if (modalidade && nivel) {
+          aluno.graduacoes.push({ modalidadeId: modalidade.id, nivel: nivel.ordem, data: aluno.alunoDesde, avaliadorId: null });
+        }
+      }
+      return q;
+    },
+  });
+
+/** Tira tudo o que o lote criou, e nada mais. */
+export const desfazerLote = (loteId: string) =>
+  resolver<null>({
+    endpoint: `/importacoes/${loteId}`,
+    method: "DELETE",
+    mock: () => {
+      const lote = porId(mock.lotes, loteId, "importacoes");
+      if (lote.desfeito) throw new ApiError("Este lote já foi desfeito.", 409, "/importacoes");
+      if (Date.now() - Date.parse(lote.data) > PRAZO_DESFAZER_DIAS * 86_400_000) {
+        throw new ApiError("O prazo de 7 dias para desfazer já passou.", 409, "/importacoes");
+      }
+      const remover = <T extends { id: string }>(lista: T[], ids: string[]) => {
+        for (let i = lista.length - 1; i >= 0; i--) if (ids.includes(lista[i].id)) lista.splice(i, 1);
+      };
+      remover(mock.parcelas, lote.criados.parcelas);
+      remover(mock.contratos, lote.criados.contratos);
+      remover(mock.alunos, lote.criados.alunos);
+      // Plano criado pelo lote só sai se nenhum outro contrato passou a usar.
+      remover(mock.planos, lote.criados.planos.filter((id) => !mock.contratos.some((c) => c.planoId === id)));
+      for (const id of lote.criados.vinculos) {
+        const aluno = mock.alunos.find((a) => a.id === id);
+        if (aluno) aluno.escolaIds = aluno.escolaIds.filter((e) => e !== mock.escolaAtualId);
+      }
+      lote.desfeito = true;
+      return null;
+    },
+  });

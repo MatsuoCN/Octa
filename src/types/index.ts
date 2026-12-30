@@ -445,3 +445,15 @@ export interface ItemDoAluno {
   data: string;
   valor: number;
 }
+
+/** Um lote importado (CONFIG-06/07), com o que ele criou para poder desfazer. */
+export interface LoteImportacao {
+  id: Id;
+  numero: number;
+  data: string;
+  por: string;
+  origem: "nextfit" | "generica";
+  quantidades: { alunos: number; vinculos: number; planos: number; contratos: number; parcelas: number; ignorados: number };
+  desfeito: boolean;
+  criados: { alunos: Id[]; vinculos: Id[]; planos: Id[]; contratos: Id[]; parcelas: Id[] };
+}

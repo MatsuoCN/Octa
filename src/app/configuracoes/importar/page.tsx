@@ -4,7 +4,9 @@ import { PageHeader } from "@/components/PageHeader";
 import { ExigePermissao } from "@/components/Permissao";
 import { ErroAoCarregar } from "@/components/ui/Erro";
 import { Esqueleto } from "@/components/ui/Esqueleto";
-import { getPlanos } from "@/lib/api";
+import { getDataDeReferencia, getPlanos } from "@/lib/api";
+import { pode } from "@/lib/permissoes";
+import { buscarPerfilAtual } from "@/lib/usuarioAtual";
 import { VoltarAsConfiguracoes } from "../Voltar";
 import { Assistente } from "./Assistente";
 
@@ -23,7 +25,14 @@ export default function ImportarPage() {
 }
 
 async function Conteudo() {
-  const dados = await getPlanos().catch(() => null);
+  const dados = await Promise.all([getPlanos(), getDataDeReferencia(), buscarPerfilAtual()]).catch(() => null);
   if (!dados) return <ErroAoCarregar mensagem="Não foi possível abrir a importação." />;
-  return <Assistente planos={dados.map((p) => ({ id: p.id, nome: p.nome }))} />;
+  const [planos, hoje, perfil] = dados;
+  return (
+    <Assistente
+      planos={planos.map((p) => ({ id: p.id, nome: p.nome }))}
+      hoje={hoje}
+      podeDesfazer={pode(perfil, "desfazer_importacao")}
+    />
+  );
 }

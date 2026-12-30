@@ -8,6 +8,7 @@ import type { ArquivoLido } from "@/lib/importacao/leitura";
 import { conferir } from "./actions";
 import { Arquivos } from "./Arquivos";
 import { Colunas, mapaInicial } from "./Colunas";
+import { Importar } from "./Importar";
 import { Revisao, type Existentes } from "./Revisao";
 
 const ETAPAS = ["Origem", "Arquivos", "Colunas", "Revisão", "Importar"];
@@ -23,9 +24,11 @@ function lerMapaSalvo(): Mapeamento {
 
 interface Props {
   planos: { id: string; nome: string }[];
+  hoje: string;
+  podeDesfazer: boolean;
 }
 
-export function Assistente({ planos }: Props) {
+export function Assistente({ planos, hoje, podeDesfazer }: Props) {
   const [etapa, setEtapa] = useState(0);
   const [origem, setOrigem] = useState<"nextfit" | "generica" | null>(null);
   const [arquivos, setArquivos] = useState<ArquivoLido[]>([]);
@@ -126,13 +129,17 @@ export function Assistente({ planos }: Props) {
           onCorrigir={corrigir}
         />
       )}
+      {etapa === 4 && origem && (
+        <Importar origem={origem} alunos={alunos} existentes={existentes} mapaPlanos={mapaPlanos} hoje={hoje} podeDesfazer={podeDesfazer} />
+      )}
+
       <div className="flex gap-2">
         {etapa > 0 && (
           <button type="button" className={BOTAO.secundario} onClick={() => setEtapa(etapa - 1)}>
             Voltar
           </button>
         )}
-        {etapa < 3 && (
+        {etapa < 4 && (
           <button type="button" className={BOTAO.primario} disabled={!podeContinuar} onClick={continuar}>
             Continuar
           </button>

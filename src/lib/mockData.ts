@@ -34,6 +34,7 @@ import type {
   FechamentoCaixa,
   ItemDoAluno,
   FormaPagamento,
+  LoteImportacao,
 } from "@/types";
 import type { Cupom } from "@/lib/cupons";
 
@@ -658,3 +659,5 @@ export const arquivosDeExemplo: { nome: string; conteudo: string }[] = [
     ].join("\n"),
   },
 ];
+
+export const lotes: LoteImportacao[] = [];

@@ -79,7 +79,7 @@ async function Conteudo({ params }: { params: PageProps<"/turmas/[id]/chamada">[
     <>
       <PageHeader
         titulo={`Chamada · ${modalidade?.nome ?? "Turma"}`}
-        descricao={`${DIAS_SEMANA[turma.diaSemana].nome} ${formatarData(dados.hoje)}, ${turma.horario} · ${turma.sala} · ${instrutor?.nome ?? "Sem instrutor"}`}
+        descricao={`Aula de ${DIAS_SEMANA[turma.diaSemana].nome}, ${turma.horario} · chamada de ${formatarData(dados.hoje)} · ${turma.sala} · ${instrutor?.nome ?? "Sem instrutor"}`}
       />
       <Chamada
         key={salva?.id ?? "nova"}

@@ -28,6 +28,8 @@ import type {
   Sala,
   Turma,
   Usuario,
+  Contato,
+  TemplateMensagem,
 } from "@/types";
 
 /** Data de referência dos mocks. Mantém os dados coerentes entre si (vencimentos, atrasos). */
@@ -546,3 +548,17 @@ export const indicadoresInicio: IndicadoresInicio = {
   alunosEmAtraso: alunos.filter((a) => a.status === "atraso").length,
   leadsNovos: leads.filter((l) => l.etapa === "novo").length,
 };
+
+/* ---------- Comunicação e mensagens ---------- */
+
+export const contatos: Contato[] = [
+  { id: "cto-1", alunoId: "alu-01", tipo: "mensagem", texto: "Confirmou presença no exame de graduação.", data: "2026-09-28", porId: "usr-rafael" },
+  { id: "cto-2", alunoId: "alu-02", tipo: "ligacao", texto: "Ligação sobre a mensalidade em aberto. Vai pagar na sexta.", data: "2026-10-02", porId: "usr-rafael" },
+];
+
+export const templates: TemplateMensagem[] = [
+  { id: "tpl-cobranca", tipo: "cobranca", nome: "Cobrança", texto: "Olá, {nome}! Tudo bem? Aqui é da {escola}. Consta em aberto {valor}, com vencimento em {vencimento}. Para pagar: {link}. Se já pagou, desconsidere." },
+  { id: "tpl-boas-vindas", tipo: "boas_vindas", nome: "Boas-vindas", texto: "Olá, {nome}! Que bom ter você na {escola}. Qualquer dúvida, é só responder por aqui." },
+  { id: "tpl-lembrete", tipo: "lembrete_aula", nome: "Lembrete de aula", texto: "Olá, {nome}! Passando para lembrar da sua aula de hoje na {escola}." },
+  { id: "tpl-aniversario", tipo: "aniversario", nome: "Aniversário", texto: "Feliz aniversário, {nome}! Um abraço de toda a {escola}." },
+];

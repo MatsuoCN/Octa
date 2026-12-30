@@ -1,24 +1,39 @@
 import type { ReactNode } from "react";
 import { ErroAoCarregar } from "@/components/ui/Erro";
 import Link from "next/link";
-import { ArrowRight, MessageCircle } from "lucide-react";
+import { ArrowRight } from "lucide-react";
+import { BotaoCobrar } from "@/components/BotaoCobrar";
 import { Avatar } from "@/components/ui/Avatar";
 import { caminhoPerfil } from "@/lib/alunos";
-import { getAlunos, getContratos, getEscolaAtual, getParcelas, getPlanos } from "@/lib/api";
-import { linkDeCobranca, montarAlunosParaCobrar, type AlunoParaCobrar } from "@/lib/cobrarHoje";
+import { getAlunos, getContratos, getEscolaAtual, getParcelas, getPlanos, getTemplates } from "@/lib/api";
+import { montarAlunosParaCobrar, type AlunoParaCobrar } from "@/lib/cobrarHoje";
+import { primeiroNome } from "@/lib/inicio";
+import { linkDePagamento, preencher, whatsappComTexto } from "@/lib/mensagens";
 import { formatarData, formatarMoeda, pluralizar } from "@/lib/formatadores";
 import { CAMINHO_PARCELAS_ATRASADAS } from "@/lib/inicio";
 
 async function buscarDados() {
   try {
-    const [parcelas, alunos, contratos, planos, escola] = await Promise.all([
+    const [parcelas, alunos, contratos, planos, escola, templates] = await Promise.all([
       getParcelas({ situacao: "atrasada" }),
       getAlunos(),
       getContratos(),
       getPlanos(),
       getEscolaAtual(),
+      getTemplates(),
     ]);
-    return { itens: montarAlunosParaCobrar(parcelas, alunos, contratos, planos), escolaNome: escola.nome };
+    const modelo = templates.find((t) => t.tipo === "cobranca")?.texto ?? "";
+    const itens = montarAlunosParaCobrar(parcelas, alunos, contratos, planos).map((item) => ({
+      ...item,
+      mensagem: preencher(modelo, {
+        nome: primeiroNome(item.nome),
+        valor: formatarMoeda(item.valorEmAtraso),
+        vencimento: formatarData(item.vencimento),
+        link: linkDePagamento(parcelas.find((p) => p.alunoId === item.alunoId)!.id),
+        escola: escola.nome,
+      }),
+    }));
+    return { itens };
   } catch {
     return null;
   }
@@ -43,7 +58,7 @@ export async function CobrarHoje() {
       ) : (
         <ul className="divide-y divide-line">
           {dados.itens.map((item) => (
-            <LinhaCobranca key={item.alunoId} item={item} escolaNome={dados.escolaNome} />
+            <LinhaCobranca key={item.alunoId} item={item} />
           ))}
         </ul>
       )}
@@ -74,8 +89,8 @@ function Moldura({ quantidade, children }: { quantidade?: number; children: Reac
   );
 }
 
-function LinhaCobranca({ item, escolaNome }: { item: AlunoParaCobrar; escolaNome: string }) {
-  const whatsapp = linkDeCobranca(item, escolaNome);
+function LinhaCobranca({ item }: { item: AlunoParaCobrar & { mensagem: string } }) {
+  const whatsapp = whatsappComTexto(item.telefone, item.mensagem);
 
   return (
     <li className="flex items-center gap-3 px-4 py-3">
@@ -91,21 +106,7 @@ function LinhaCobranca({ item, escolaNome }: { item: AlunoParaCobrar; escolaNome
         </p>
       </div>
       <p className="shrink-0 font-semibold text-accent tabular-nums">{formatarMoeda(item.valorEmAtraso)}</p>
-      {whatsapp ? (
-        <a
-          href={whatsapp}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label={`Cobrar ${item.nome} pelo WhatsApp`}
-          className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-lg border border-line bg-surface px-3 text-sm font-semibold hover:bg-surface-2"
-        >
-          <MessageCircle className="size-4" aria-hidden />
-          {/* No celular, só o ícone. */}
-          <span className="hidden sm:inline">Cobrar</span>
-        </a>
-      ) : (
-        <span className="shrink-0 text-xs text-muted">Telefone inválido</span>
-      )}
+      <BotaoCobrar alunoId={item.alunoId} href={whatsapp} texto={item.mensagem} soIconeNoCelular />
     </li>
   );
 }

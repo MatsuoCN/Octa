@@ -2,6 +2,9 @@
 
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
+import { BotaoCobrar } from "@/components/BotaoCobrar";
+import { BOTAO } from "@/components/ui/Botao";
+import { Janela } from "@/components/ui/Janela";
 import { CampoSelecao, CampoTexto } from "@/components/ui/Campo";
 import { EtiquetaSituacao } from "@/components/ui/Situacao";
 import { Vazio } from "@/components/ui/Vazio";
@@ -9,7 +12,7 @@ import { FORMAS, SITUACOES, totaisPorSituacao } from "@/lib/financeiro";
 import { formatarData, formatarMoeda } from "@/lib/formatadores";
 import type { Parcela } from "@/types";
 
-export type LinhaParcela = Parcela & { alunoNome: string };
+export type LinhaParcela = Parcela & { alunoNome: string; mensagem: string; whatsapp: string | null };
 
 export function Parcelas({ parcelas, situacaoInicial }: { parcelas: LinhaParcela[]; situacaoInicial: string }) {
   const [situacao, setSituacao] = useState(situacaoInicial);
@@ -17,6 +20,8 @@ export function Parcelas({ parcelas, situacaoInicial }: { parcelas: LinhaParcela
   const [de, setDe] = useState("");
   const [ate, setAte] = useState("");
   const [busca, setBusca] = useState("");
+  const [marcadas, setMarcadas] = useState<string[]>([]);
+  const [lote, setLote] = useState(false);
 
   const semSituacao = parcelas.filter(
     (p) =>
@@ -58,16 +63,64 @@ export function Parcelas({ parcelas, situacaoInicial }: { parcelas: LinhaParcela
         <CampoTexto id="busca" rotulo="Aluno" type="search" value={busca} onChange={(e) => setBusca(e.target.value)} />
       </div>
 
-      {lista.length === 0 ? <Vazio titulo="Nenhuma parcela com esses filtros" /> : <TabelaParcelas lista={lista} />}
+      {lista.some((p) => p.situacao === "atrasada") && (
+        <button type="button" disabled={marcadas.length === 0} onClick={() => setLote(true)} className={`${BOTAO.secundario} self-start`}>
+          Cobrar marcadas ({marcadas.length})
+        </button>
+      )}
+
+      {lista.length === 0 ? (
+        <Vazio titulo="Nenhuma parcela com esses filtros" />
+      ) : (
+        <TabelaParcelas
+          lista={lista}
+          antes={(p) =>
+            p.situacao === "atrasada" && (
+              <input
+                type="checkbox"
+                className="size-5 accent-[var(--accent)]"
+                aria-label={`Marcar ${p.alunoNome}, ${p.descricao}`}
+                checked={marcadas.includes(p.id)}
+                onChange={(e) => setMarcadas(e.target.checked ? [...marcadas, p.id] : marcadas.filter((id) => id !== p.id))}
+              />
+            )
+          }
+          acoes={(p) => p.situacao === "atrasada" && <BotaoCobrar alunoId={p.alunoId} href={p.whatsapp} texto={p.mensagem} />}
+        />
+      )}
+
+      <Janela aberta={lote} onFechar={() => setLote(false)} titulo="Cobrança em lote">
+        <p className="text-sm text-muted">Envie uma a uma. Cada envio fica registrado no aluno.</p>
+        <ul className="flex flex-col gap-3">
+          {parcelas
+            .filter((p) => marcadas.includes(p.id))
+            .map((p) => (
+              <li key={p.id} className="rounded-lg border border-line p-3">
+                <p className="font-semibold">{p.alunoNome}</p>
+                <p className="my-2 text-sm text-muted">{p.mensagem}</p>
+                <BotaoCobrar alunoId={p.alunoId} href={p.whatsapp} texto={p.mensagem} rotulo="Enviar" />
+              </li>
+            ))}
+        </ul>
+      </Janela>
     </div>
   );
 }
 
-function TabelaParcelas({ lista, acoes }: { lista: LinhaParcela[]; acoes?: (p: LinhaParcela) => ReactNode }) {
+function TabelaParcelas({
+  lista,
+  antes,
+  acoes,
+}: {
+  lista: LinhaParcela[];
+  antes?: (p: LinhaParcela) => ReactNode;
+  acoes?: (p: LinhaParcela) => ReactNode;
+}) {
   return (
     <ul className="divide-y divide-line rounded-xl border border-line bg-surface">
       {lista.map((p) => (
         <li key={p.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
+          {antes?.(p)}
           <div className="min-w-48 flex-1">
             <Link href={`/alunos/${p.alunoId}/financeiro`} className="font-semibold hover:underline">
               {p.alunoNome}

@@ -2,7 +2,10 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { ErroAoCarregar } from "@/components/ui/Erro";
 import { Esqueleto } from "@/components/ui/Esqueleto";
-import { getAlunos, getParcelas } from "@/lib/api";
+import { getAlunos, getEscolaAtual, getParcelas, getTemplates } from "@/lib/api";
+import { formatarData, formatarMoeda } from "@/lib/formatadores";
+import { linkDePagamento, preencher, whatsappComTexto } from "@/lib/mensagens";
+import { primeiroNome } from "@/lib/inicio";
 import { SITUACOES } from "@/lib/financeiro";
 import { Parcelas } from "./Parcelas";
 
@@ -18,9 +21,21 @@ export default function ParcelasPage({ searchParams }: PageProps<"/financeiro/pa
 
 async function buscar() {
   try {
-    const [parcelas, alunos] = await Promise.all([getParcelas(), getAlunos()]);
-    const nomes = new Map(alunos.map((a) => [a.id, a.nome]));
-    return parcelas.flatMap((p) => (nomes.has(p.alunoId) ? [{ ...p, alunoNome: nomes.get(p.alunoId)! }] : []));
+    const [parcelas, alunos, templates, escola] = await Promise.all([getParcelas(), getAlunos(), getTemplates(), getEscolaAtual()]);
+    const porId = new Map(alunos.map((a) => [a.id, a]));
+    const modelo = templates.find((t) => t.tipo === "cobranca")?.texto ?? "";
+    return parcelas.flatMap((p) => {
+      const aluno = porId.get(p.alunoId);
+      if (!aluno) return [];
+      const texto = preencher(modelo, {
+        nome: primeiroNome(aluno.nome),
+        valor: formatarMoeda(p.valor),
+        vencimento: formatarData(p.vencimento),
+        link: linkDePagamento(p.id),
+        escola: escola.nome,
+      });
+      return [{ ...p, alunoNome: aluno.nome, mensagem: texto, whatsapp: whatsappComTexto(aluno.telefone, texto) }];
+    });
   } catch {
     return null;
   }

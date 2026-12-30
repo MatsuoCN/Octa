@@ -372,3 +372,24 @@ export interface IndicadoresInicio {
   alunosEmAtraso: number;
   leadsNovos: number;
 }
+
+/** Registro na aba Comunicação do aluno (ALUNOS-14). */
+export interface Contato {
+  id: Id;
+  alunoId: Id;
+  tipo: "mensagem" | "ligacao" | "lembrete" | "cobranca";
+  texto: string;
+  /** AAAA-MM-DD */
+  data: string;
+  porId: Id;
+}
+
+export type TipoTemplate = "cobranca" | "boas_vindas" | "lembrete_aula" | "aniversario";
+
+export interface TemplateMensagem {
+  id: Id;
+  tipo: TipoTemplate;
+  nome: string;
+  /** Aceita {nome}, {valor}, {vencimento}, {link} e {escola}. */
+  texto: string;
+}

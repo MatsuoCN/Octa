@@ -42,6 +42,8 @@ import type {
   StatusAluno,
   Turma,
   Usuario,
+  Contato,
+  TemplateMensagem,
 } from "@/types";
 
 /* ======================================================================
@@ -757,3 +759,33 @@ export const getFeed = () =>
   });
 
 export const getItinerancias = () => resolver<Itinerancia[]>({ endpoint: "/itinerancias", mock: mock.itinerancias });
+
+/* ======================================================================
+ * Comunicação
+ * ==================================================================== */
+
+export const getContatos = (alunoId: string) =>
+  resolver<Contato[]>({
+    endpoint: `/alunos/${alunoId}/contatos`,
+    mock: () => mock.contatos.filter((c) => c.alunoId === alunoId).sort((a, b) => b.data.localeCompare(a.data) || b.id.localeCompare(a.id)),
+  });
+
+export const registrarContato = (dados: Pick<Contato, "alunoId" | "tipo" | "texto">) =>
+  resolver<Contato>({
+    endpoint: `/alunos/${dados.alunoId}/contatos`,
+    method: "POST",
+    body: dados,
+    mock: () => {
+      porId(mock.alunos, dados.alunoId, "alunos");
+      const contato: Contato = {
+        ...dados,
+        id: `cto-${Date.now().toString(36)}`,
+        data: new Date().toISOString().slice(0, 10),
+        porId: mock.usuarioAtualId,
+      };
+      mock.contatos.push(contato);
+      return contato;
+    },
+  });
+
+export const getTemplates = () => resolver<TemplateMensagem[]>({ endpoint: "/templates", mock: mock.templates });

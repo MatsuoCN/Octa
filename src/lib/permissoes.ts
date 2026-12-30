@@ -39,7 +39,7 @@ const tudoMenos = (...excecoes: Acao[]) => new Set<Acao>(ACOES.filter((a) => !ex
 
 const MATRIZ: Record<PerfilAcesso, ReadonlySet<Acao>> = {
   dono: TUDO,
-  gestor: tudoMenos("reabrir_caixa", "desfazer_importacao"),
+  gestor: tudoMenos("reabrir_caixa", "desfazer_importacao", "gerenciar_usuarios"),
   // Telas simples: dar aula, fazer chamada e graduar.
   instrutor: new Set<Acao>(["ver_inicio", "ver_alunos", "ver_turmas", "fazer_chamada", "registrar_graduacao"]),
   // Balcão: cadastro de alunos e caixa do dia. Sem Administrativo (onde ficam os Usuários) nem Configurações.

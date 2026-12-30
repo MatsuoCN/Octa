@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/PageHeader";
+import { SemAcesso } from "@/components/Permissao";
 import { ErroAoCarregar } from "@/components/ui/Erro";
 import { Esqueleto } from "@/components/ui/Esqueleto";
 import { getCadastro } from "@/lib/api";
@@ -32,6 +33,7 @@ async function Conteudo({ params }: { params: PageProps<"/administrativo/[cadast
   const dados = await Promise.all([getCadastro(nome), buscarOpcoes(nome), buscarPerfilAtual()]).catch(() => null);
   if (!dados) return <ErroAoCarregar mensagem="Não foi possível carregar o cadastro." />;
   const [itens, opcoes, perfil] = dados;
+  if (cadastro.restrito && !pode(perfil, cadastro.permissao)) return <SemAcesso />;
   return (
     <>
       <PageHeader titulo={cadastro.titulo} descricao={cadastro.descricao} />

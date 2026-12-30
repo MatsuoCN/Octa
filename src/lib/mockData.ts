@@ -56,6 +56,7 @@ export const escolaAtualId = "esc-montese";
 export const usuarios: Usuario[] = [
   { id: "usr-rafael", nome: "Rafael Lima", email: "rafael@pakua-montese.com.br", perfil: "dono", escolaId: "esc-montese" },
   { id: "usr-julia", nome: "Júlia Prado", email: "julia@pakua-montese.com.br", perfil: "instrutor", escolaId: "esc-montese" },
+  { id: "usr-gestor", nome: "Marcos Vidal", email: "marcos@pakua-montese.com.br", perfil: "gestor", escolaId: "esc-montese" },
   { id: "usr-recepcao", nome: "Lívia Torres", email: "recepcao@pakua-montese.com.br", perfil: "recepcao", escolaId: "esc-montese" },
 ];
 

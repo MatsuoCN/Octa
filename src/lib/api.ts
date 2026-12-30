@@ -14,7 +14,7 @@
  * passando `fonte: "api"` na chamada, sem mudar a variável global.
  */
 import * as mock from "@/lib/mockData";
-import type { ItemCadastro } from "@/lib/cadastros";
+import { CADASTROS, type ItemCadastro } from "@/lib/cadastros";
 import { diasAte, MENSALIDADES, proporcional, vencimentos } from "@/lib/contratos";
 import { diaDaSemanaDaData } from "@/lib/horarioEscola";
 import type {
@@ -1272,6 +1272,8 @@ export const marcarConferido = (alunoId: string) =>
 
 /** Onde cada cadastro mora no mock. */
 const COLECOES: Record<string, () => ItemCadastro[]> = {
+  usuarios: () => mock.usuarios as unknown as ItemCadastro[],
+
   motivos: () => mock.motivos as unknown as ItemCadastro[],
 
   salas: () => mock.salas as unknown as ItemCadastro[],
@@ -1296,7 +1298,7 @@ export const salvarCadastro = (nome: string, dados: Record<string, unknown> & { 
     mock: () => {
       const lista = colecao(nome);
       if (dados.id) return Object.assign(porId(lista, dados.id, nome), dados);
-      const item: ItemCadastro = { ativo: true, ...dados, id: `${nome}-${Date.now().toString(36)}` };
+      const item: ItemCadastro = { ativo: true, ...CADASTROS[nome]?.padrao, ...dados, id: `${nome}-${Date.now().toString(36)}` };
       lista.push(item);
       return item;
     },
@@ -1308,6 +1310,7 @@ export const alternarCadastro = (nome: string, id: string) =>
     method: "PATCH",
     mock: () => {
       const item = porId(colecao(nome), id, nome);
+      if (nome === "usuarios" && id === mock.usuarioAtualId) throw new ApiError("Você não pode desativar o próprio usuário.", 409, `/${nome}`);
       item.ativo = item.ativo === false;
       return item;
     },

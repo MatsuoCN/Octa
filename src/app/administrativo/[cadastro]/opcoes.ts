@@ -1,7 +1,10 @@
+import { getInstrutores } from "@/lib/api";
 import type { Opcoes } from "./TelaCadastro";
 
 /** Opções que dependem de outros cadastros, por cadastro e campo. */
 export async function buscarOpcoes(nome: string): Promise<Opcoes> {
-  void nome;
+  if (nome === "usuarios") {
+    return { instrutorId: (await getInstrutores()).map((i) => ({ valor: i.id, rotulo: i.nome })) };
+  }
   return {};
 }

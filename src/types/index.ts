@@ -26,6 +26,10 @@ export interface Usuario {
   email: string;
   perfil: PerfilAcesso;
   escolaId: Id;
+  ativo?: boolean;
+  /** Convidado e ainda não entrou. */
+  convite?: boolean;
+  instrutorId?: Id;
 }
 
 /* ---------- Oferta ---------- */

@@ -27,12 +27,45 @@ export interface Cadastro {
   /** Devolve a mensagem de erro, ou nada quando está tudo certo. */
   validar?: (item: ItemCadastro) => string | undefined;
   aviso?: string;
+  /** true: quem não tem a permissão nem vê a lista. */
+  restrito?: boolean;
+  /** Valores de um item recém-criado. */
+  padrao?: Record<string, unknown>;
 }
 
 export const moeda = (v: unknown) => Number(v).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 export const positivo = (v: unknown) => Number(v) > 0;
 
 export const CADASTROS = {
+  usuarios: {
+    titulo: "Usuários",
+    descricao: "A equipe da escola e o perfil de cada um. O envio do convite por e-mail entra depois.",
+    singular: "usuário",
+    permissao: "gerenciar_usuarios",
+    restrito: true,
+    padrao: { convite: true },
+    aviso: "Desativar não apaga o histórico do usuário.",
+    campos: [
+      { nome: "nome", rotulo: "Nome", tipo: "texto" },
+      { nome: "email", rotulo: "E-mail", tipo: "email" },
+      {
+        nome: "perfil",
+        rotulo: "Perfil",
+        tipo: "selecao",
+        opcoes: [
+          { valor: "dono", rotulo: "Dono" },
+          { valor: "gestor", rotulo: "Gestor" },
+          { valor: "instrutor", rotulo: "Instrutor" },
+          { valor: "recepcao", rotulo: "Recepção" },
+        ],
+      },
+      { nome: "instrutorId", rotulo: "É o instrutor", tipo: "selecao", opcional: true },
+    ],
+    nomeDo: (i) => String(i.nome),
+    resumo: (i) => `${i.email} · ${{ dono: "Dono", gestor: "Gestor", instrutor: "Instrutor", recepcao: "Recepção" }[String(i.perfil)]} · ${i.convite ? "Convite enviado" : "Ativo"}`,
+    validar: (i) => (/^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$/.test(String(i.email).trim()) ? undefined : "E-mail inválido."),
+  },
+
   motivos: {
     titulo: "Motivos de encerramento",
     descricao: "Lista fechada de motivos, para saber por que os alunos saem.",

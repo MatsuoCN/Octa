@@ -1,6 +1,10 @@
 import { Suspense, type ReactNode } from "react";
 import { PageHeader } from "@/components/PageHeader";
 import { ExigePermissao } from "@/components/Permissao";
+import { LancarPagamento } from "@/components/LancarPagamento";
+import { pode } from "@/lib/permissoes";
+import { buscarPerfilAtual } from "@/lib/usuarioAtual";
+import { buscarFormasAceitas, buscarParcelasEmAberto } from "./pagamentos";
 import { Abas } from "@/components/ui/Abas";
 import { getDataDeReferencia } from "@/lib/api";
 import { formatarMesAno } from "@/lib/formatadores";
@@ -26,6 +30,15 @@ export default function Layout({ children }: { children: ReactNode }) {
 }
 
 async function Cabecalho() {
-  const data = await getDataDeReferencia().catch(() => null);
-  return <PageHeader titulo={data ? `Financeiro · ${formatarMesAno(data)}` : "Financeiro"} />;
+  const dados = await Promise.all([getDataDeReferencia(), buscarParcelasEmAberto(), buscarFormasAceitas(), buscarPerfilAtual()]).catch(
+    () => null,
+  );
+  if (!dados) return <PageHeader titulo="Financeiro" />;
+  const [data, parcelas, formas, perfil] = dados;
+  return (
+    <PageHeader
+      titulo={`Financeiro · ${formatarMesAno(data)}`}
+      acoes={pode(perfil, "lancar_pagamento") && <LancarPagamento parcelas={parcelas} formas={formas} />}
+    />
+  );
 }

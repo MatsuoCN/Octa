@@ -44,6 +44,8 @@ import type {
   Usuario,
   Contato,
   TemplateMensagem,
+  Pagamento,
+  FormaPagamento,
 } from "@/types";
 
 /* ======================================================================
@@ -703,7 +705,99 @@ export const getParcelas = (filtro: FiltroParcelas = {}) =>
 export const getDataDeReferencia = () =>
   resolver<string>({ endpoint: "/financeiro/hoje", mock: mock.DATA_REFERENCIA });
 
-export const getCaixaDoDia = () => resolver<Caixa>({ endpoint: "/caixa/hoje", mock: mock.caixaDoDia });
+/** Caixa do dia: os lançamentos de base mais os pagamentos lançados no Octa. */
+function caixaComPagamentos(): Caixa {
+  const caixa = structuredClone(mock.caixaDoDia);
+  for (const p of mock.pagamentos.filter((x) => x.data === caixa.data)) {
+    let linha = caixa.lancamentos.find((l) => l.formaPagamento === p.formaPagamento);
+    if (!linha) {
+      linha = { formaPagamento: p.formaPagamento, quantidade: 0, valor: 0, baixaAutomatica: p.formaPagamento === "pix" || p.formaPagamento === "cartao_recorrente" };
+      caixa.lancamentos.push(linha);
+    }
+    linha.quantidade += 1;
+    linha.valor += p.valor;
+  }
+  return caixa;
+}
+
+export const getCaixaDoDia = () => resolver<Caixa>({ endpoint: "/caixa/hoje", mock: caixaComPagamentos });
+
+export const getPagamentos = () => resolver<Pagamento[]>({ endpoint: "/pagamentos", mock: () => [...mock.pagamentos].reverse() });
+
+/** Recalcula o atraso do aluno depois de mexer nas parcelas dele. */
+function atualizarSituacaoDoAluno(alunoId: string) {
+  const aluno = porId(mock.alunos, alunoId, "alunos");
+  aluno.valorEmAtraso = mock.parcelas
+    .filter((p) => p.alunoId === alunoId && p.situacao === "atrasada")
+    .reduce((s, p) => s + p.valor, 0);
+  if (aluno.status === "em_dia" || aluno.status === "atraso") aluno.status = aluno.valorEmAtraso > 0 ? "atraso" : "em_dia";
+}
+
+function exigirCaixaAberto() {
+  if (mock.caixaDoDia.status === "fechado") {
+    throw new ApiError("O caixa do dia está fechado. Só o Dono pode reabrir.", 409, "/pagamentos");
+  }
+}
+
+export interface NovoPagamento {
+  parcelaId: string | null;
+  /** Só para venda avulsa. */
+  descricao?: string;
+  formaPagamento: FormaPagamento;
+  valor: number;
+}
+
+/** Lança um pagamento no caixa do dia e, se houver parcela, marca como paga. */
+export const lancarPagamento = (dados: NovoPagamento) =>
+  resolver<Pagamento>({
+    endpoint: "/pagamentos",
+    method: "POST",
+    body: dados,
+    mock: () => {
+      exigirCaixaAberto();
+      if (!(dados.valor > 0)) throw new ApiError("Informe um valor maior que zero.", 422, "/pagamentos");
+      const parcela = dados.parcelaId ? porId(mock.parcelas, dados.parcelaId, "parcelas") : null;
+      if (parcela && (parcela.situacao === "paga" || parcela.situacao === "cancelada")) {
+        throw new ApiError("Essa parcela não está em aberto.", 409, "/pagamentos");
+      }
+      const pagamento: Pagamento = {
+        id: `pag-${Date.now().toString(36)}-${mock.pagamentos.length}`,
+        parcelaId: parcela?.id ?? null,
+        alunoId: parcela?.alunoId ?? null,
+        descricao: parcela?.descricao ?? (dados.descricao?.trim() || "Venda avulsa"),
+        formaPagamento: dados.formaPagamento,
+        valor: dados.valor,
+        data: mock.caixaDoDia.data,
+      };
+      mock.pagamentos.push(pagamento);
+      if (parcela) {
+        parcela.situacao = "paga";
+        parcela.pagaEm = pagamento.data;
+        parcela.formaPagamento = dados.formaPagamento;
+        atualizarSituacaoDoAluno(parcela.alunoId);
+      }
+      return pagamento;
+    },
+  });
+
+/** Desfaz um lançamento enquanto o caixa do dia está aberto. */
+export const desfazerPagamento = (id: string) =>
+  resolver<Pagamento>({
+    endpoint: `/pagamentos/${id}`,
+    method: "DELETE",
+    mock: () => {
+      exigirCaixaAberto();
+      const pagamento = porId(mock.pagamentos, id, "pagamentos");
+      mock.pagamentos.splice(mock.pagamentos.indexOf(pagamento), 1);
+      if (pagamento.parcelaId) {
+        const parcela = porId(mock.parcelas, pagamento.parcelaId, "parcelas");
+        parcela.situacao = parcela.vencimento < mock.DATA_REFERENCIA ? "atrasada" : "a_vencer";
+        parcela.pagaEm = null;
+        atualizarSituacaoDoAluno(parcela.alunoId);
+      }
+      return pagamento;
+    },
+  });
 
 export const getAulasPorInstrutor = (de?: string, ate?: string) =>
   resolver<AulasPorInstrutor[]>({

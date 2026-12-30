@@ -393,3 +393,14 @@ export interface TemplateMensagem {
   /** Aceita {nome}, {valor}, {vencimento}, {link} e {escola}. */
   texto: string;
 }
+
+/** Pagamento lançado no Octa (FINANCEIRO-05). Sem parcela, é venda avulsa. */
+export interface Pagamento {
+  id: Id;
+  parcelaId: Id | null;
+  alunoId: Id | null;
+  descricao: string;
+  formaPagamento: FormaPagamento;
+  valor: number;
+  data: string;
+}

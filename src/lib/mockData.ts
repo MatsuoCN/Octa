@@ -30,6 +30,7 @@ import type {
   Usuario,
   Contato,
   TemplateMensagem,
+  Pagamento,
 } from "@/types";
 
 /** Data de referência dos mocks. Mantém os dados coerentes entre si (vencimentos, atrasos). */
@@ -562,3 +563,7 @@ export const templates: TemplateMensagem[] = [
   { id: "tpl-lembrete", tipo: "lembrete_aula", nome: "Lembrete de aula", texto: "Olá, {nome}! Passando para lembrar da sua aula de hoje na {escola}." },
   { id: "tpl-aniversario", tipo: "aniversario", nome: "Aniversário", texto: "Feliz aniversário, {nome}! Um abraço de toda a {escola}." },
 ];
+
+/* ---------- Pagamentos lançados no Octa ---------- */
+
+export const pagamentos: Pagamento[] = [];

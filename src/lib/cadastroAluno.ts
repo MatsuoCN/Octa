@@ -3,7 +3,7 @@
  * Rodam no navegador (aviso na hora, enquanto a pessoa preenche) e no servidor (a palavra final).
  */
 import type { NovoAluno } from "@/types";
-import { calcularIdade } from "@/lib/formatadores";
+import { calcularIdade } from "./formatadores.ts";
 
 export const IDADE_MAIORIDADE = 18;
 

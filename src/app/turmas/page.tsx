@@ -1,12 +1,16 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { Plus } from "lucide-react";
+import Link from "next/link";
+import { BOTAO } from "@/components/ui/Botao";
 import { PageHeader } from "@/components/PageHeader";
+import { ErroAoCarregar } from "@/components/ui/Erro";
 import { SePuder } from "@/components/Permissao";
 import { getInstrutores, getModalidades, getTurmas } from "@/lib/api";
 import { montarGradeSemanal } from "@/lib/turmas";
 import { pluralizar } from "@/lib/formatadores";
-import { GradeSemanal } from "./GradeSemanal";
+import { FormularioTurma } from "./FormularioTurma";
+import { buscarOpcoesTurma } from "./opcoesTurma";
+import { TurmasFiltradas } from "./TurmasFiltradas";
 
 export const metadata: Metadata = { title: "Turmas" };
 
@@ -15,11 +19,18 @@ export default function TurmasPage() {
     <>
       <PageHeader
         titulo="Turmas"
-        descricao="Grade semanal das modalidades ativas. Toque em uma turma para abrir a chamada."
+        descricao="Grade semanal das modalidades ativas. Toque em uma turma para ver os alunos."
         acoes={
+          <>
+          <Link href="/turmas/presencas" className={BOTAO.secundario}>
+            Presenças
+          </Link>
           <SePuder acao="cadastrar_turma">
-            <BotaoNovaTurma />
+            <Suspense fallback={null}>
+              <NovaTurma />
+            </Suspense>
           </SePuder>
+          </>
         }
       />
       <Suspense fallback={<CarregandoGrade />}>
@@ -35,7 +46,13 @@ export default function TurmasPage() {
 async function buscarDadosTurmas() {
   try {
     const [turmas, modalidades, instrutores] = await Promise.all([getTurmas(), getModalidades(), getInstrutores()]);
-    return { turmas, linhas: montarGradeSemanal(turmas, modalidades, instrutores) };
+    const ativas = new Set(modalidades.map((m) => m.id));
+    const visiveis = turmas.filter((t) => ativas.has(t.modalidadeId));
+    return {
+      turmas: visiveis,
+      linhas: montarGradeSemanal(visiveis, modalidades, instrutores),
+      modalidades: modalidades.map((m) => ({ nome: m.nome, cor: m.cor })),
+    };
   } catch {
     return null;
   }
@@ -43,32 +60,22 @@ async function buscarDadosTurmas() {
 
 async function ConteudoTurmas() {
   const dados = await buscarDadosTurmas();
-  if (!dados) return <ErroAoCarregar />;
+  if (!dados) return <ErroAoCarregar mensagem="Não foi possível carregar as turmas." />;
   if (dados.turmas.length === 0) return <SemTurmas />;
 
   return (
     <>
       <p className="mt-4 text-sm text-muted">{pluralizar(dados.turmas.length, "turma na semana", "turmas na semana")}</p>
-      <GradeSemanal linhas={dados.linhas} />
+      <TurmasFiltradas linhas={dados.linhas} modalidades={dados.modalidades} />
     </>
   );
 }
 
 /* ---------- Cabeçalho ---------- */
 
-function BotaoNovaTurma() {
-  // TODO(TURMAS-03): abrir o formulário de cadastro de turma.
-  return (
-    <button
-      type="button"
-      disabled
-      title="Chega com o cadastro de turma (TURMAS-03)"
-      className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-accent px-4 text-sm font-semibold text-accent-ink disabled:cursor-not-allowed disabled:opacity-60"
-    >
-      <Plus className="size-4" aria-hidden />
-      Nova turma
-    </button>
-  );
+async function NovaTurma() {
+  const opcoes = await buscarOpcoesTurma().catch(() => null);
+  return opcoes && <FormularioTurma opcoes={opcoes} />;
 }
 
 /* ---------- Estados: carregando, erro e vazio ---------- */
@@ -79,14 +86,6 @@ function CarregandoGrade() {
       <div className="h-5 w-40 animate-pulse rounded bg-line" />
       <div className="mt-6 h-[28rem] animate-pulse rounded-xl border border-line bg-surface" />
     </div>
-  );
-}
-
-function ErroAoCarregar() {
-  return (
-    <p className="mt-6 rounded-xl border border-line bg-surface p-6 text-sm text-muted">
-      Não foi possível carregar as turmas. Verifique o backend ou use os dados mockados.
-    </p>
   );
 }
 

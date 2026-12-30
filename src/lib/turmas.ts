@@ -109,6 +109,11 @@ export function diaDaGrade(data: Date): DiaSemana | null {
   return dia === 0 ? null : ((dia - 1) as DiaSemana);
 }
 
+/** Endereço da turma, com a lista de alunos (TURMAS-04). */
+export function caminhoTurma(turmaId: string): string {
+  return `/turmas/${turmaId}`;
+}
+
 /** Endereço da chamada da turma (TURMAS-05). */
 export function caminhoChamada(turmaId: string): string {
   return `/turmas/${turmaId}/chamada`;

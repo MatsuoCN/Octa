@@ -25,9 +25,18 @@ import type {
   Plano,
   PublicacaoFeed,
   RegistroChamada,
+  Sala,
   Turma,
   Usuario,
+  Contato,
+  TemplateMensagem,
+  Pagamento,
+  FechamentoCaixa,
+  ItemDoAluno,
+  FormaPagamento,
+  LoteImportacao,
 } from "@/types";
+import type { Cupom } from "@/lib/cupons";
 
 /** Data de referência dos mocks. Mantém os dados coerentes entre si (vencimentos, atrasos). */
 export const DATA_REFERENCIA = "2026-10-08";
@@ -44,11 +53,17 @@ export const escolas: Escola[] = [
   { id: "esc-joao-pessoa", nome: "Pa-Kua João Pessoa", cidade: "João Pessoa", uf: "PB", federacaoId: "fed-br" },
 ];
 
-export const escolaAtualId = "esc-montese";
+export const ESCOLA_PADRAO = "esc-montese";
+export let escolaAtualId: string = ESCOLA_PADRAO;
+/** Só o api.ts chama, logo antes de ler o mock (BASE-07). */
+export function usarEscola(id: string) {
+  escolaAtualId = escolas.some((e) => e.id === id) ? id : ESCOLA_PADRAO;
+}
 
 export const usuarios: Usuario[] = [
-  { id: "usr-rafael", nome: "Rafael Lima", email: "rafael@pakua-montese.com.br", perfil: "dono", escolaId: "esc-montese" },
+  { id: "usr-rafael", escolaIds: ["esc-montese", "esc-meireles"], nome: "Rafael Lima", email: "rafael@pakua-montese.com.br", perfil: "dono", escolaId: "esc-montese" },
   { id: "usr-julia", nome: "Júlia Prado", email: "julia@pakua-montese.com.br", perfil: "instrutor", escolaId: "esc-montese" },
+  { id: "usr-gestor", nome: "Marcos Vidal", email: "marcos@pakua-montese.com.br", perfil: "gestor", escolaId: "esc-montese" },
   { id: "usr-recepcao", nome: "Lívia Torres", email: "recepcao@pakua-montese.com.br", perfil: "recepcao", escolaId: "esc-montese" },
 ];
 
@@ -136,11 +151,28 @@ export const ceps: EnderecoPorCep[] = [
   { cep: "61600000", logradouro: "", bairro: "", cidade: "Caucaia", uf: "CE" },
 ];
 
+/* ---------- Salas ---------- */
+
+export const salas: Sala[] = [
+  { id: "sal-1", nome: "Pátio", capacidade: 30, ativo: true },
+  { id: "sal-2", nome: "Sala 2", capacidade: 20, ativo: true },
+  { id: "sal-3", nome: "Tatame 1", capacidade: 20, ativo: true },
+];
+
+/* ---------- Chamadas ---------- */
+
+/**
+ * Chamadas salvas. Começa vazio: a api.ts cria chamadas de exemplo para as aulas
+ * da manhã na primeira vez que uma data é consultada (ver getChamadasDoDia), e a
+ * tela de chamada (TURMAS-05) acrescenta aqui enquanto o servidor estiver rodando.
+ */
+export const chamadas: RegistroChamada[] = [];
+
 /* ---------- Alunos ---------- */
 
 export const alunos: Aluno[] = [
   {
-    id: "alu-01", nome: "Ana Beatriz Costa", dataNascimento: "1998-02-14", genero: "Feminino", cpf: "***.482.113-**",
+    id: "alu-01", documentos: ["atestado-medico.pdf"], nome: "Ana Beatriz Costa", dataNascimento: "1998-02-14", genero: "Feminino", cpf: "***.482.113-**",
     telefone: "(85) 98812-4471", email: "ana.b@email.com", status: "em_dia", verificado: true, alunoDesde: "2023-03-25",
     escolaIds: ["esc-montese"], modalidadeIds: ["mod-arte-marcial", "mod-armas-de-corte"], turmaIds: ["tur-15", "tur-07"],
     contratoAtivoId: "ctr-01", valorEmAtraso: 0, creditos: 40,
@@ -527,4 +559,129 @@ export const indicadoresInicio: IndicadoresInicio = {
   valorEmAtraso: alunos.reduce((soma, a) => soma + a.valorEmAtraso, 0),
   alunosEmAtraso: alunos.filter((a) => a.status === "atraso").length,
   leadsNovos: leads.filter((l) => l.etapa === "novo").length,
+};
+
+/* ---------- Comunicação e mensagens ---------- */
+
+export const contatos: Contato[] = [
+  { id: "cto-1", alunoId: "alu-01", tipo: "mensagem", texto: "Confirmou presença no exame de graduação.", data: "2026-09-28", porId: "usr-rafael" },
+  { id: "cto-2", alunoId: "alu-02", tipo: "ligacao", texto: "Ligação sobre a mensalidade em aberto. Vai pagar na sexta.", data: "2026-10-02", porId: "usr-rafael" },
+];
+
+export const templates: TemplateMensagem[] = [
+  { id: "tpl-cobranca", tipo: "cobranca", nome: "Cobrança", texto: "Olá, {nome}! Tudo bem? Aqui é da {escola}. Consta em aberto {valor}, com vencimento em {vencimento}. Para pagar: {link}. Se já pagou, desconsidere." },
+  { id: "tpl-boas-vindas", tipo: "boas_vindas", nome: "Boas-vindas", texto: "Olá, {nome}! Que bom ter você na {escola}. Qualquer dúvida, é só responder por aqui." },
+  { id: "tpl-lembrete", tipo: "lembrete_aula", nome: "Lembrete de aula", texto: "Olá, {nome}! Passando para lembrar da sua aula de hoje na {escola}." },
+  { id: "tpl-aniversario", tipo: "aniversario", nome: "Aniversário", texto: "Feliz aniversário, {nome}! Um abraço de toda a {escola}." },
+];
+
+/* ---------- Pagamentos lançados no Octa ---------- */
+
+export const pagamentos: Pagamento[] = [];
+
+export const fechamentos: FechamentoCaixa[] = [
+  { id: "fec-1", data: "2026-10-07", total: 1875, dinheiroContado: 230, diferenca: -10, justificativa: "Troco a mais para um aluno.", fechadoPor: "Rafael", reabertoPor: null },
+  { id: "fec-2", data: "2026-10-06", total: 2410, dinheiroContado: 120, diferenca: 0, justificativa: null, fechadoPor: "Rafael", reabertoPor: null },
+];
+
+export const vendas: ItemDoAluno[] = [
+  { id: "ven-1", alunoId: "alu-01", descricao: "Uniforme (kimono)", data: "2026-08-12", valor: 180 },
+  { id: "ven-2", alunoId: "alu-01", descricao: "Faixa amarela", data: "2026-09-20", valor: 45 },
+  { id: "ven-3", alunoId: "alu-02", descricao: "Apostila", data: "2026-09-02", valor: 60 },
+];
+
+export const servicosContratados: ItemDoAluno[] = [
+  { id: "srv-1", alunoId: "alu-01", descricao: "Aula particular de Arco e Flecha", data: "2026-09-28", valor: 120 },
+  { id: "srv-2", alunoId: "alu-03", descricao: "Exame de graduação", data: "2026-10-03", valor: 90 },
+];
+
+export const motivos = motivosEncerramento.map((nome, i) => ({ id: `mot-${i + 1}`, nome, ativo: true }));
+
+export const formasAceitas: Record<FormaPagamento, boolean> = { pix: true, cartao_recorrente: true, dinheiro: true, maquininha: true };
+
+export const modelosContrato = [
+  {
+    id: "mensal",
+    nome: "Contrato mensal",
+    texto: "CONTRATO DE PRESTAÇÃO DE SERVIÇOS\n\n{escola} e {nome}, CPF {cpf}, combinam o plano {plano}, de vigência {vigencia}, no valor de {valor} por mês, com vencimento em {vencimento}.\n\nO cancelamento pode ser pedido a qualquer momento na recepção.",
+  },
+  {
+    id: "anual",
+    nome: "Contrato anual",
+    texto: "CONTRATO ANUAL\n\n{escola} e {nome}, CPF {cpf}, combinam o plano {plano} por 12 meses, em 12 parcelas de {valor}, com vencimento em {vencimento}.",
+  },
+];
+
+export const catalogoServicos = [
+  { id: "cat-1", nome: "Aula particular", tipo: "Aula particular", valor: 120, duracaoMinutos: 60, ativo: true },
+  { id: "cat-2", nome: "Curso intensivo de fim de semana", tipo: "Curso intensivo", valor: 280, duracaoMinutos: 480, ativo: true },
+  { id: "cat-3", nome: "Curso terapêutico", tipo: "Curso terapêutico", valor: 160, duracaoMinutos: 90, ativo: true },
+];
+
+export const cupons: Cupom[] = [
+  { id: "cup-1", codigo: "BEMVINDO10", tipo: "percentual", valor: 10, validade: "2026-12-31", limite: 50, usos: 7, planoIds: [], ativo: true },
+  { id: "cup-2", codigo: "INVERNO", tipo: "fixo", valor: 30, validade: "2026-08-31", limite: 20, usos: 12, planoIds: [], ativo: true },
+  { id: "cup-3", codigo: "AMIGO", tipo: "fixo", valor: 40, validade: "2026-12-31", limite: 5, usos: 5, planoIds: [], ativo: true },
+];
+
+export const metas = [{ id: "meta-1", mes: "2026-10", matriculas: 10, receita: 30000, ativos: 150, ativo: true }];
+
+/* ---------- Arquivos de exemplo da NextFit (BASE-03), com dados fictícios ---------- */
+
+export const arquivosDeExemplo: { nome: string; conteudo: string }[] = [
+  {
+    nome: "Clientes.csv",
+    conteudo: [
+      "Nome;CPF;Celular;E-mail;Data Nascimento;Endereço;Data Cadastro;Situação;Contrato;Início Contrato;Fim Contrato;Observação",
+      "MARIA CLARA SOARES;52998224725;85987651001;maria.soares@exemplo.com;12/03/1994;Rua das Flores, 10;05/02/2025;Ativo;1 modalidade · 2x por semana;05/02/2026;;Veio por indicação",
+      "joaquim de souza;111.444.777-35;987651002;;08/11/1988;Rua A, 200;10/06/2025;Ativo;2 modalidades · 4x por semana;10/06/2026;;",
+      "Pedro Lucas Lima;39053344700;85987651003;;01/07/2000;;11/01/2026;Ativo;1 modalidade · 2x por semana;11/01/2026;;",
+      ";;85987651004;;;;12/01/2026;Ativo;;;;",
+      "Luana Matos;12345678909;85987651005;luana@exemplo.com;23/09/1991;;03/03/2026;Ativo;Plano Família;03/03/2026;;",
+      "LUANA MATOS;123.456.789-09;85987651005;;23/09/1991;;03/03/2026;Ativo;Plano Família;03/03/2026;;",
+      "Rafaela Nogueira;;85987651006;;14/05/2013;;20/04/2026;Ativo;1 modalidade · 2x por semana;20/04/2026;;Responsável: Ana Nogueira",
+      "Tiago Menezes;;85993217788;tiago.menezes@email.com;21/08/1995;;10/02/2024;Ativo;2 modalidades · 4x por semana;10/02/2026;;",
+    ].join("\n"),
+  },
+  {
+    nome: "Clientes por contrato.csv",
+    conteudo: [
+      "Cliente;CPF;Contrato;Valor;Início Contrato;Fim Contrato;Dia Vencimento;Graduação",
+      "MARIA CLARA SOARES;52998224725;1 modalidade · 2x por semana;220,00;05/02/2026;;5;Amarela",
+      "joaquim de souza;11144477735;2 modalidades · 4x por semana;320,00;10/06/2026;;10;Branca",
+      "Luana Matos;12345678909;Plano Família;380,00;03/03/2026;;3;",
+    ].join("\n"),
+  },
+  {
+    nome: "Contas a receber.csv",
+    conteudo: [
+      "Cliente;CPF;Descrição;Vencimento;Valor;Pago em",
+      "MARIA CLARA SOARES;52998224725;Mensalidade set/26;05/09/2026;220,00;04/09/2026",
+      "MARIA CLARA SOARES;52998224725;Mensalidade out/26;05/10/2026;220,00;",
+      "joaquim de souza;11144477735;Mensalidade out/26;10/10/2026;320,00;",
+      "joaquim de souza;11144477735;Mensalidade jan/24;10/01/2024;290,00;08/01/2024",
+      "Luana Matos;12345678909;Mensalidade out/26;03/10/2026;380,00;",
+    ].join("\n"),
+  },
+];
+
+export const lotes: LoteImportacao[] = [
+  {
+    id: "lot-exemplo",
+    numero: 1,
+    data: "2026-09-01",
+    por: "Rafael Lima",
+    origem: "generica",
+    quantidades: { alunos: 0, vinculos: 2, planos: 0, contratos: 0, parcelas: 0, ignorados: 1 },
+    desfeito: true,
+    criados: { alunos: [], vinculos: [], planos: [], contratos: [], parcelas: [] },
+  },
+];
+
+/** Conta de pagamento e notificações, por escola (CONFIG-08). Começa com o exemplo. */
+export const ajustes: Record<string, import("@/types").Ajustes> = {};
+
+export const ajustesDeExemplo: import("@/types").Ajustes = {
+  conta: { banco: "Banco de exemplo (000)", agencia: "0001", conta: "12345-6", titular: "Escola Pa-Kua" },
+  notificacoes: { vencimento: true, diasAntes: 3, atraso: true, aula: false },
 };

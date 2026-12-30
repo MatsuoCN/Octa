@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ErroAoCarregar } from "@/components/ui/Erro";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ArrowLeft } from "lucide-react";
@@ -47,9 +48,7 @@ async function Conteudo() {
   const dados = await buscarDados();
   if (!dados) {
     return (
-      <p className="mt-6 rounded-xl border border-line bg-surface p-6 text-sm text-muted">
-        Não foi possível carregar as modalidades. Verifique o backend ou use os dados mockados.
-      </p>
+      <ErroAoCarregar mensagem="Não foi possível carregar as modalidades." />
     );
   }
 

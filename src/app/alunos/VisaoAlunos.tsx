@@ -157,6 +157,7 @@ function CabecalhoCard({ aluno }: { aluno: LinhaAluno }) {
         </p>
       </div>
       <EtiquetaStatus status={aluno.status} />
+      {aluno.conferir && <span className="rounded-full bg-gold-soft px-2 py-0.5 text-xs font-semibold text-gold">Conferir</span>}
     </div>
   );
 }
@@ -229,6 +230,7 @@ function LinhaTabela({ aluno }: { aluno: LinhaAluno }) {
       <td className="px-4 py-3 text-muted">{aluno.planoNome ?? "—"}</td>
       <td className="px-4 py-3">
         <EtiquetaStatus status={aluno.status} />
+        {aluno.conferir && <span className="rounded-full bg-gold-soft px-2 py-0.5 text-xs font-semibold text-gold">Conferir</span>}
       </td>
       <td className="px-4 py-3 text-right whitespace-nowrap tabular-nums">
         <ValorEmAtraso valor={aluno.valorEmAtraso} />

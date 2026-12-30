@@ -1,20 +1,23 @@
 import type { Metadata } from "next";
-import { EmConstrucao, PageHeader } from "@/components/PageHeader";
+import { Suspense } from "react";
+import { ErroAoCarregar } from "@/components/ui/Erro";
+import { Esqueleto } from "@/components/ui/Esqueleto";
+import { buscarFinanceiroDaEscola } from "./dados";
+import { VisaoGeral } from "./VisaoGeral";
 
 export const metadata: Metadata = { title: "Financeiro" };
 
-export default function FinanceiroPage() {
+export default function VisaoGeralPage() {
   return (
-    <>
-      <PageHeader titulo="Financeiro" descricao="Parcelas, cobrança e caixa." />
-      <EmConstrucao
-        itens={[
-          "Visão geral do mês e recebido por forma de pagamento",
-          "Parcelas com cobrança por PIX e cartão recorrente",
-          "Fechamento de caixa com conferência do dinheiro",
-          "Aulas por instrutor, base para o repasse",
-        ]}
-      />
-    </>
+    <Suspense fallback={<Esqueleto formato="cards" />}>
+      <Conteudo />
+    </Suspense>
   );
+}
+
+async function Conteudo() {
+  const d = await buscarFinanceiroDaEscola().catch(() => null);
+  if (!d) return <ErroAoCarregar mensagem="Não foi possível carregar o financeiro." />;
+  const recorrentes = d.contratos.filter((c) => c.status === "ativo" && c.formaPagamento === "cartao_recorrente").length;
+  return <VisaoGeral parcelas={d.parcelas} mesAtual={d.hoje.slice(0, 7)} recorrentes={recorrentes} />;
 }

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ErroAoCarregar } from "@/components/ui/Erro";
 import { Suspense } from "react";
 import { getAluno, getInstrutores, getModalidades, getModalidadesDesativadas } from "@/lib/api";
 import { formatarData } from "@/lib/formatadores";
@@ -38,7 +39,7 @@ async function ConteudoGraduacoes({ params }: { params: PageProps<"/alunos/[id]/
   const { id } = await params;
   const dados = await buscarDados(id);
   // Aluno inexistente já é tratado pelo layout do perfil; aqui sobra só falha de carregamento.
-  if (!dados) return <ErroAoCarregar />;
+  if (!dados) return <ErroAoCarregar mensagem="Não foi possível carregar as graduações." />;
 
   const { aluno, modalidades, desativadas, instrutores, perfil } = dados;
   const grupos = montarLinhaDoTempo(aluno.graduacoes, modalidades, instrutores);
@@ -151,14 +152,6 @@ function SemGraduacoes() {
       <p className="font-semibold">Nenhuma graduação registrada ainda</p>
       <p className="mt-1 text-sm text-muted">Quando o aluno fizer o primeiro exame, registre aqui.</p>
     </div>
-  );
-}
-
-function ErroAoCarregar() {
-  return (
-    <p className="rounded-xl border border-line bg-surface p-6 text-sm text-muted">
-      Não foi possível carregar as graduações. Verifique o backend ou use os dados mockados.
-    </p>
   );
 }
 

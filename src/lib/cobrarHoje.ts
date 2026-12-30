@@ -2,8 +2,6 @@
  * Regras do bloco "Cobrar hoje" do Início (INICIO-04), em funções puras.
  */
 import type { Aluno, Contrato, Parcela, Plano } from "@/types";
-import { formatarData, formatarMoeda } from "@/lib/formatadores";
-import { primeiroNome } from "@/lib/inicio";
 
 export interface AlunoParaCobrar {
   alunoId: string;
@@ -55,24 +53,4 @@ export function montarAlunosParaCobrar(
   }
 
   return [...porAluno.values()].sort((a, b) => a.vencimento.localeCompare(b.vencimento));
-}
-
-/**
- * Mensagem educada de cobrança.
- * TODO(FINANCEIRO-04): incluir o link de pagamento e registrar a cobrança na aba Comunicação.
- */
-export function mensagemDeCobranca(item: AlunoParaCobrar, escolaNome: string): string {
-  const parcelas = item.quantidadeParcelas === 1 ? "a mensalidade vencida" : `${item.quantidadeParcelas} mensalidades, a primeira vencida`;
-  return (
-    `Olá, ${primeiroNome(item.nome)}! Tudo bem? Aqui é da ${escolaNome}. ` +
-    `Consta em aberto ${parcelas} em ${formatarData(item.vencimento)}, no total de ${formatarMoeda(item.valorEmAtraso)}. ` +
-    `Se já pagou, desconsidere. Qualquer dúvida, é só responder por aqui.`
-  );
-}
-
-/** Link do WhatsApp com a mensagem pronta. null se o telefone não for válido. */
-export function linkDeCobranca(item: AlunoParaCobrar, escolaNome: string): string | null {
-  const digitos = item.telefone.replace(/\D/g, "");
-  if (digitos.length !== 10 && digitos.length !== 11) return null;
-  return `https://wa.me/55${digitos}?text=${encodeURIComponent(mensagemDeCobranca(item, escolaNome))}`;
 }

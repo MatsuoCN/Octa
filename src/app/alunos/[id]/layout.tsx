@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { ErroAoCarregar } from "@/components/ui/Erro";
 import { Suspense } from "react";
 import { ApiError, getAluno, getModalidades } from "@/lib/api";
 import { resolverModalidades, indexarPorId } from "@/lib/alunos";
@@ -46,7 +47,7 @@ async function PerfilAluno({ params, children }: PerfilAlunoProps) {
   const busca = await buscarPerfil(id);
 
   if (busca.tipo === "nao_encontrado") return <AlunoNaoEncontrado />;
-  if (busca.tipo === "erro") return <ErroAoCarregar />;
+  if (busca.tipo === "erro") return <ErroAoCarregar mensagem="Não foi possível carregar o aluno." />;
 
   const { aluno, modalidades } = busca;
   return (
@@ -66,13 +67,5 @@ function AlunoNaoEncontrado() {
       <h1 className="font-display text-xl font-bold">Aluno não encontrado</h1>
       <p className="mt-1 text-sm text-muted">O link pode estar errado ou o cadastro foi removido.</p>
     </div>
-  );
-}
-
-function ErroAoCarregar() {
-  return (
-    <p className="rounded-xl border border-line bg-surface p-6 text-sm text-muted">
-      Não foi possível carregar o aluno. Verifique o backend ou use os dados mockados.
-    </p>
   );
 }

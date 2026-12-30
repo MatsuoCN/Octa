@@ -16,6 +16,11 @@ export interface Escola {
   federacaoId: Id;
   /** Modalidades que a escola não oferece agora (ADMIN-04). Somem da grade, dos filtros e da matrícula. */
   modalidadesDesativadas?: Id[];
+  cnpj?: string;
+  cep?: string;
+  endereco?: string;
+  telefone?: string;
+  email?: string;
 }
 
 export type PerfilAcesso = "dono" | "gestor" | "instrutor" | "recepcao";
@@ -26,6 +31,12 @@ export interface Usuario {
   email: string;
   perfil: PerfilAcesso;
   escolaId: Id;
+  /** Quem administra mais de uma unidade. */
+  escolaIds?: Id[];
+  ativo?: boolean;
+  /** Convidado e ainda não entrou. */
+  convite?: boolean;
+  instrutorId?: Id;
 }
 
 /* ---------- Oferta ---------- */
@@ -72,6 +83,13 @@ export interface Plano {
   ativo: boolean;
 }
 
+export interface Sala {
+  id: Id;
+  nome: string;
+  capacidade: number;
+  ativo: boolean;
+}
+
 export interface Instrutor {
   id: Id;
   nome: string;
@@ -84,6 +102,8 @@ export type DiaSemana = 0 | 1 | 2 | 3 | 4 | 5;
 
 export interface Turma {
   id: Id;
+  /** Sem valor, é da escola padrão do mock. */
+  escolaId?: Id;
   modalidadeId: Id;
   diaSemana: DiaSemana;
   horario: string; // "19:00"
@@ -92,6 +112,10 @@ export interface Turma {
   ocupacao: number;
   instrutorId: Id;
   sala: string;
+  /** Turma desativada não aparece na grade nem na chamada (TURMAS-03). */
+  inativa?: boolean;
+  /** Alunos esperando uma vaga (TURMAS-04). */
+  listaEspera?: Id[];
 }
 
 /**
@@ -106,6 +130,10 @@ export interface RegistroChamada {
   /** Quem deu a aula. Diferente do instrutor da turma quando houve substituição. */
   instrutorId: Id;
   presentes: number;
+  /** Quem estava presente (TURMAS-05). */
+  alunoIds?: Id[];
+  /** Instrutor da turma que foi substituído nesta aula (TURMAS-06). */
+  substituidoId?: Id | null;
 }
 
 /* ---------- Pessoas ---------- */
@@ -140,6 +168,12 @@ export interface Aluno {
   creditos: number;
   graduacoes: Graduacao[];
   observacoes: string;
+  /** Nomes dos arquivos anexados (o envio de verdade fica para depois). */
+  documentos?: string[];
+  trancamento?: { inicio: string; fim: string };
+  encerramento?: { motivo: string; data: string };
+  /** Cadastro recebido pelo convite, esperando conferência (ALUNOS-05). */
+  conferir?: boolean;
   responsavel?: Responsavel;
   /* Cadastro completo (ALUNOS-04): opcionais, porque o cadastro rápido não pede. */
   endereco?: Endereco;
@@ -210,6 +244,8 @@ export interface NovoAluno {
   cpf: string;
   /** Obrigatório para menores de 18 anos. */
   responsavel?: { nome: string; telefone: string };
+  /** Só no cadastro pelo convite: escola do link, a conferir pela recepção. */
+  convite?: { escolaId: Id };
 }
 
 /* ---------- Acordo ---------- */
@@ -321,6 +357,9 @@ export type TipoPublicacao = "noticia" | "aviso" | "evento" | "feriado" | "itine
 
 export interface PublicacaoFeed {
   id: Id;
+  ativo?: boolean;
+  /** Agendada: antes desta data não aparece. */
+  publicarEm?: string;
   tipo: TipoPublicacao;
   titulo: string;
   texto: string;
@@ -356,4 +395,75 @@ export interface IndicadoresInicio {
   valorEmAtraso: number;
   alunosEmAtraso: number;
   leadsNovos: number;
+}
+
+/** Registro na aba Comunicação do aluno (ALUNOS-14). */
+export interface Contato {
+  id: Id;
+  alunoId: Id;
+  tipo: "mensagem" | "ligacao" | "lembrete" | "cobranca";
+  texto: string;
+  /** AAAA-MM-DD */
+  data: string;
+  porId: Id;
+}
+
+export type TipoTemplate = "cobranca" | "boas_vindas" | "lembrete_aula" | "aniversario";
+
+export interface TemplateMensagem {
+  id: Id;
+  tipo: TipoTemplate;
+  nome: string;
+  /** Aceita {nome}, {valor}, {vencimento}, {link} e {escola}. */
+  texto: string;
+}
+
+/** Pagamento lançado no Octa (FINANCEIRO-05). Sem parcela, é venda avulsa. */
+export interface Pagamento {
+  id: Id;
+  parcelaId: Id | null;
+  alunoId: Id | null;
+  descricao: string;
+  formaPagamento: FormaPagamento;
+  valor: number;
+  data: string;
+}
+
+/** Um fechamento de caixa (FINANCEIRO-06), com a reabertura quando houver. */
+export interface FechamentoCaixa {
+  id: Id;
+  data: string;
+  total: number;
+  dinheiroContado: number;
+  diferenca: number;
+  justificativa: string | null;
+  fechadoPor: string;
+  reabertoPor: string | null;
+}
+
+/** Venda avulsa ou serviço do aluno (ALUNOS-14). */
+export interface ItemDoAluno {
+  id: Id;
+  alunoId: Id;
+  descricao: string;
+  data: string;
+  valor: number;
+}
+
+/** Um lote importado (CONFIG-06/07), com o que ele criou para poder desfazer. */
+export interface LoteImportacao {
+  id: Id;
+  numero: number;
+  data: string;
+  por: string;
+  origem: "nextfit" | "generica";
+  quantidades: { alunos: number; vinculos: number; planos: number; contratos: number; parcelas: number; ignorados: number };
+  desfeito: boolean;
+  criados: { alunos: Id[]; vinculos: Id[]; planos: Id[]; contratos: Id[]; parcelas: Id[] };
+}
+
+/** Conta que vai receber os pagamentos e lembretes automáticos (CONFIG-08). */
+export interface Ajustes {
+  conta: { banco: string; agencia: string; conta: string; titular: string };
+  notificacoes: { vencimento: boolean; diasAntes: number; atraso: boolean; aula: boolean };
 }

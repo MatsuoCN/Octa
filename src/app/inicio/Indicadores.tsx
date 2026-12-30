@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
+import { ErroAoCarregar } from "@/components/ui/Erro";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
-import { getIndicadoresInicio } from "@/lib/api";
+import { getCadastro, getDataDeReferencia, getIndicadoresInicio } from "@/lib/api";
 import { formatarMoeda, pluralizar } from "@/lib/formatadores";
 import { CAMINHO_PARCELAS_ATRASADAS, percentual } from "@/lib/inicio";
 import { buscarDadosDoDia } from "./dadosDoDia";
@@ -12,13 +13,16 @@ const CLASSE_CARTAO = "flex h-full flex-col gap-1 rounded-xl border border-line 
 /** Os cinco cartões de indicadores do Início (INICIO-02). Precisa ficar dentro de um <Suspense>. */
 export async function Indicadores() {
   const { agora } = await buscarDadosDoDia();
-  const dados = await getIndicadoresInicio(agora.data).catch(() => null);
+  const [dados, metas, referencia] = await Promise.all([
+    getIndicadoresInicio(agora.data).catch(() => null),
+    getCadastro("metas").catch(() => []),
+    getDataDeReferencia(),
+  ]);
+  const meta = metas.find((m) => m.ativo !== false && m.mes === referencia.slice(0, 7));
 
   if (!dados) {
     return (
-      <p className="mt-6 rounded-xl border border-line bg-surface p-4 text-sm text-muted">
-        Não foi possível carregar os indicadores. Verifique o backend ou use os dados mockados.
-      </p>
+      <ErroAoCarregar mensagem="Não foi possível carregar os indicadores." />
     );
   }
 
@@ -28,6 +32,12 @@ export async function Indicadores() {
     <section aria-label="Indicadores do dia" className={CLASSE_GRADE}>
       <Cartao rotulo="Matrículas ativas" valor={String(dados.matriculasAtivas)}>
         +{dados.novasMatriculasMes} no mês · {pluralizar(dados.trancadas, "trancada", "trancadas")}
+        {meta && (
+          <>
+            <Meta rotulo="Ativos" atual={dados.matriculasAtivas} alvo={Number(meta.ativos)} />
+            <Meta rotulo="Novas" atual={dados.novasMatriculasMes} alvo={Number(meta.matriculas)} />
+          </>
+        )}
       </Cartao>
 
       <Cartao rotulo="Presença hoje" valor={String(dados.presencaHoje)} complemento={`de ${dados.capacidadeHoje}`}>
@@ -39,6 +49,7 @@ export async function Indicadores() {
         <span className="mt-1 block">
           {percentual(dados.recebidoMes, dados.previstoMes)}% de {formatarMoeda(dados.previstoMes)} previstos
         </span>
+        {meta && <Meta rotulo="Meta" atual={dados.recebidoMes} alvo={Number(meta.receita)} />}
       </Cartao>
 
       <Link href={CAMINHO_PARCELAS_ATRASADAS} className="group rounded-xl focus-visible:outline-offset-2">
@@ -84,6 +95,17 @@ function Cartao({ rotulo, valor, complemento, destaque = false, seta = false, cl
       </p>
       <div className="mt-auto text-xs text-muted">{children}</div>
     </div>
+  );
+}
+
+function Meta({ rotulo, atual, alvo }: { rotulo: string; atual: number; alvo: number }) {
+  return (
+    <span className="mt-2 block">
+      <Barra percentual={percentual(atual, alvo)} />
+      <span className="mt-1 block">
+        {rotulo}: {percentual(atual, alvo)}% da meta
+      </span>
+    </span>
   );
 }
 

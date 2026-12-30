@@ -32,21 +32,23 @@ function estaAtivo(pathname: string, href: string) {
  * Itens do menu que o perfil pode ver (BASE-06). Quem decide a lista é o servidor (MenuDoPerfil);
  * aqui só se desenha e se marca o item da página atual.
  */
-export function MenuNavegacao({ hrefs }: { hrefs: string[] }) {
+type Submenu = { href: string; rotulo: string }[];
+
+export function MenuNavegacao({ hrefs, submenu }: { hrefs: string[]; submenu: Submenu }) {
   return (
     // usePathname() só é conhecido na requisição em rotas com parâmetro (ex.: /alunos/[id]).
     // Com Cache Components, ele precisa ficar dentro de Suspense; o fallback é o mesmo menu sem item ativo.
-    <Suspense fallback={<Menus hrefs={hrefs} pathname={null} />}>
-      <MenusComRota hrefs={hrefs} />
+    <Suspense fallback={<Menus hrefs={hrefs} submenu={submenu} pathname={null} />}>
+      <MenusComRota hrefs={hrefs} submenu={submenu} />
     </Suspense>
   );
 }
 
-function MenusComRota({ hrefs }: { hrefs: string[] }) {
-  return <Menus hrefs={hrefs} pathname={usePathname()} />;
+function MenusComRota({ hrefs, submenu }: { hrefs: string[]; submenu: Submenu }) {
+  return <Menus hrefs={hrefs} submenu={submenu} pathname={usePathname()} />;
 }
 
-function Menus({ hrefs, pathname }: { hrefs: string[]; pathname: string | null }) {
+function Menus({ hrefs, submenu, pathname }: { hrefs: string[]; submenu: Submenu; pathname: string | null }) {
   const fechar = useContext(FecharMenuContext);
   const permitidos = new Set(hrefs);
   const principal = MENU_PRINCIPAL.filter((i) => permitidos.has(i.href));
@@ -69,6 +71,21 @@ function Menus({ hrefs, pathname }: { hrefs: string[]; pathname: string | null }
           <Icone className="size-[18px] shrink-0" aria-hidden />
           {rotulo}
         </Link>
+        {href === "/administrativo" && ativo && (
+          <ul className="mt-0.5 ml-7 flex flex-col border-l border-side-line pl-2">
+            {submenu.map((s) => (
+              <li key={s.href}>
+                <Link
+                  href={s.href}
+                  onClick={fechar}
+                  className={`block rounded-md px-2 py-1.5 text-sm hover:bg-side-hover ${pathname === s.href ? "font-semibold text-side-ink" : "text-side-ink/70"}`}
+                >
+                  {s.rotulo}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
       </li>
     );
   };

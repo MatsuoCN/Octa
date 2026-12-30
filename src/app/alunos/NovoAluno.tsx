@@ -332,10 +332,9 @@ function ProximoPasso({ aluno, vinculo, salvando, onExperimental, onDepois }: Pr
         <strong>{aluno.nome}</strong> {vinculo ? "foi vinculado a esta escola." : "foi cadastrado."} E agora?
       </p>
       <div className="flex flex-col gap-2">
-        {/* TODO(ALUNOS-08): abrir a matrícula. */}
-        <BotaoPrincipal disabled title="Chega com a matrícula (ALUNOS-08)">
+        <Link href={`/alunos/${aluno.id}/matricular`} className={CLASSE_BOTAO_PRINCIPAL} onClick={onDepois}>
           Matricular agora
-        </BotaoPrincipal>
+        </Link>
         <BotaoSecundario onClick={onExperimental} disabled={salvando}>
           {salvando ? "Salvando…" : "Marcar aula experimental"}
         </BotaoSecundario>

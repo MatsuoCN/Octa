@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { Suspense } from "react";
 import { Lock } from "lucide-react";
 import { MenuNavegacao, MenuNavegacaoCarregando } from "@/components/MenuNavegacao";
+import { ITENS_ADMINISTRATIVO } from "@/lib/menuAdministrativo";
 import { ACAO_DA_TELA, pode, podeVerTela, type Acao } from "@/lib/permissoes";
 import { buscarPerfilAtual } from "@/lib/usuarioAtual";
 
@@ -15,7 +16,11 @@ async function ItensDoPerfil() {
   const perfil = await buscarPerfilAtual();
   // A lista vem de lib/permissoes: valores de um arquivo "use client" não chegam ao servidor como dados.
   const hrefs = Object.keys(ACAO_DA_TELA).filter((href) => podeVerTela(perfil, href));
-  return <MenuNavegacao hrefs={hrefs} />;
+  const submenu = ITENS_ADMINISTRATIVO.filter((i) => !i.permissao || pode(perfil, i.permissao)).map(({ href, titulo }) => ({
+    href,
+    rotulo: titulo,
+  }));
+  return <MenuNavegacao hrefs={hrefs} submenu={submenu} />;
 }
 
 /** Menu da sidebar só com o que o perfil pode ver. */

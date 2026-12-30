@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
+import { BotaoExportar } from "@/components/ui/BotaoExportar";
 import { BotaoCobrar } from "@/components/BotaoCobrar";
 import { BOTAO } from "@/components/ui/Botao";
 import { Janela } from "@/components/ui/Janela";
@@ -68,6 +69,12 @@ export function Parcelas({ parcelas, situacaoInicial }: { parcelas: LinhaParcela
           Cobrar marcadas ({marcadas.length})
         </button>
       )}
+
+      <BotaoExportar
+        nome="parcelas"
+        colunas={["Aluno", "Descrição", "Vencimento", "Forma", "Situação", "Valor"]}
+        linhas={lista.map((p) => [p.alunoNome, p.descricao, formatarData(p.vencimento), FORMAS[p.formaPagamento], SITUACOES[p.situacao].rotulo, p.valor])}
+      />
 
       {lista.length === 0 ? (
         <Vazio titulo="Nenhuma parcela com esses filtros" />

@@ -1126,6 +1126,7 @@ export interface TrocaDePlano {
   alunoId: string;
   planoId: string;
   modalidadeIds: string[];
+  turmaIds: string[];
   cobrarEm: "parcela" | "pix";
 }
 
@@ -1151,6 +1152,11 @@ export const trocarPlano = (dados: TrocaDePlano) =>
       if (!dados.modalidadeIds.length || dados.modalidadeIds.length > plano.quantidadeModalidades) {
         throw new ApiError("Confira as modalidades escolhidas.", 422, "/contratos");
       }
+      const lotada = dados.turmaIds.some((id) => {
+        const t = porId(mock.turmas, id, "turmas");
+        return !aluno.turmaIds.includes(id) && t.ocupacao >= t.capacidade;
+      });
+      if (lotada) throw new ApiError("Uma das turmas lotou.", 422, "/contratos");
       const hoje = mock.DATA_REFERENCIA;
       const futuras = mock.parcelas
         .filter((p) => p.contratoId === contrato.id && p.situacao === "a_vencer")
@@ -1192,12 +1198,15 @@ export const trocarPlano = (dados: TrocaDePlano) =>
           { versao: contrato.versoes.length + 1, data: hoje, descricao: "Troca de plano", planoId: plano.id, valorMensal: plano.valorMensal },
         ],
       });
-      const saem = aluno.turmaIds.filter((id) => {
-        const turma = mock.turmas.find((t) => t.id === id);
-        return turma && !dados.modalidadeIds.includes(turma.modalidadeId);
-      });
-      for (const t of mock.turmas) if (saem.includes(t.id)) t.ocupacao = Math.max(0, t.ocupacao - 1);
-      aluno.turmaIds = aluno.turmaIds.filter((id) => !saem.includes(id));
+      // Só ficam turmas das modalidades do plano novo, e sem passar da capacidade.
+      const novas = dados.turmaIds.map((id) => porId(mock.turmas, id, "turmas")).filter((t) => dados.modalidadeIds.includes(t.modalidadeId));
+      for (const t of mock.turmas) {
+        const estava = copiaAluno.turmaIds.includes(t.id);
+        const fica = novas.includes(t);
+        if (estava && !fica) t.ocupacao = Math.max(0, t.ocupacao - 1);
+        if (!estava && fica) t.ocupacao += 1;
+      }
+      aluno.turmaIds = novas.map((t) => t.id);
       aluno.modalidadeIds = dados.modalidadeIds;
 
       antesDaTroca.set(contrato.id, () => {

@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { useState, useTransition } from "react";
+import { SeletorTurmas } from "@/components/SeletorTurmas";
 import { BOTAO } from "@/components/ui/Botao";
 import { CampoSelecao } from "@/components/ui/Campo";
 import { Janela } from "@/components/ui/Janela";
 import { proporcional } from "@/lib/contratos";
 import { formatarMoeda } from "@/lib/formatadores";
-import type { Plano } from "@/types";
+import type { Plano, Turma } from "@/types";
 import { desfazer, trocar } from "./actions";
 
 interface Props {
@@ -18,12 +19,15 @@ interface Props {
   dias: number;
   planos: Plano[];
   modalidades: { id: string; nome: string }[];
+  turmas: Turma[];
+  turmasAtuais: string[];
 }
 
-export function TrocarPlano({ alunoId, valorAtual, planoAtualId, modalidadeIds, dias, planos, modalidades }: Props) {
+export function TrocarPlano({ alunoId, valorAtual, planoAtualId, modalidadeIds, dias, planos, modalidades, turmas, turmasAtuais }: Props) {
   const [aberta, setAberta] = useState(false);
   const [planoId, setPlano] = useState("");
   const [mods, setMods] = useState(modalidadeIds);
+  const [ids, setIds] = useState(turmasAtuais);
   const [cobrarEm, setCobrarEm] = useState<"parcela" | "pix">("parcela");
   const [feito, setFeito] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
@@ -35,7 +39,8 @@ export function TrocarPlano({ alunoId, valorAtual, planoAtualId, modalidadeIds, 
     if (!plano || !mods.length || mods.length > plano.quantidadeModalidades) return setErro("Confira o plano e as modalidades.");
     setErro(null);
     iniciar(async () => {
-      const r = await trocar({ alunoId, planoId, modalidadeIds: mods, cobrarEm });
+      const turmaIds = ids.filter((id) => mods.includes(turmas.find((t) => t.id === id)?.modalidadeId ?? ""));
+      const r = await trocar({ alunoId, planoId, modalidadeIds: mods, turmaIds, cobrarEm });
       if (!r.ok) return setErro(r.mensagem);
       setFeito(r.id ?? null);
       setAberta(false);
@@ -104,6 +109,7 @@ export function TrocarPlano({ alunoId, valorAtual, planoAtualId, modalidadeIds, 
                   </label>
                 ))}
               </fieldset>
+              <SeletorTurmas modalidades={modalidades.filter((m) => mods.includes(m.id))} turmas={turmas} escolhidas={ids} onMudar={setIds} />
               <div className="rounded-lg bg-surface-2 p-3 text-sm">
                 <p>
                   {formatarMoeda(valorAtual)} → {formatarMoeda(plano.valorMensal)} · faltam {Math.min(dias, 30)} de 30 dias

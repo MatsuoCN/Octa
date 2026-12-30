@@ -94,6 +94,8 @@ async function Conteudo({ params }: { params: PageProps<"/alunos/[id]/contratos"
           dias={diasAte(d.hoje, proxima ?? vencimentos(d.hoje, vigente.diaVencimento, 1)[0])}
           planos={d.planos.filter((p) => p.ativo)}
           modalidades={ativas.map((m) => ({ id: m.id, nome: m.nome }))}
+          turmas={d.turmas}
+          turmasAtuais={d.aluno.turmaIds}
         />
       )}
       {atual && d.podeEditar && <SituacaoContrato alunoId={id} trancado={atual.status === "trancado"} motivos={motivos} hoje={d.hoje} />}

@@ -21,3 +21,7 @@ test("vencimentos começam no próximo dia escolhido e viram o ano", () => {
   assert.deepEqual(vencimentos("2026-10-08", 10, 1), ["2026-10-10"]);
   assert.equal(diasAte("2026-10-08", "2026-10-25"), 17);
 });
+test("plano anual usa a mesma conta, sobre o valor mensal", () => {
+  assert.equal(proporcional(198, 288, 10), 30);
+  assert.equal(vencimentos("2026-10-08", 10, 12).length, 12);
+});

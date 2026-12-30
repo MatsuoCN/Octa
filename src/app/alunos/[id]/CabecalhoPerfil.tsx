@@ -1,4 +1,4 @@
-import { Lock, MessageCircle } from "lucide-react";
+import { ChevronDown, MessageCircle } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { SePuder } from "@/components/Permissao";
@@ -87,10 +87,21 @@ function AcoesPerfil({ aluno }: { aluno: Aluno }) {
       )}
 
       <SePuder acao="editar_aluno">
-        <Link href={`/alunos/${aluno.id}/contratos`} className={CLASSE_BOTAO}>
-          <Lock className="size-4" aria-hidden />
-          Trancar ou encerrar
-        </Link>
+        <details className="group relative">
+          <summary className={`${CLASSE_BOTAO} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}>
+            Mais ações
+            <ChevronDown className="size-4 transition-transform group-open:rotate-180" aria-hidden />
+          </summary>
+          <ul className="absolute right-0 z-20 mt-2 w-56 rounded-xl border border-line bg-surface p-1 shadow-lg">
+            {["Trancar matrícula", "Encerrar matrícula"].map((rotulo) => (
+              <li key={rotulo}>
+                <Link href={`/alunos/${aluno.id}/contratos`} className="flex min-h-11 items-center rounded-lg px-3 text-sm hover:bg-surface-2">
+                  {rotulo}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </details>
       </SePuder>
     </div>
   );

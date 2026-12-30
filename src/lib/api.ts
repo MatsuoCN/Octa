@@ -348,7 +348,8 @@ export const criarAluno = (dados: NovoAluno) =>
         status: "inativo",
         verificado: false,
         alunoDesde: new Date().toISOString().slice(0, 10),
-        escolaIds: [mock.escolaAtualId],
+        escolaIds: [dados.convite?.escolaId ?? mock.escolaAtualId],
+        ...(dados.convite ? { conferir: true } : {}),
         modalidadeIds: dados.modalidadeId ? [dados.modalidadeId] : [],
         turmaIds: [],
         contratoAtivoId: null,
@@ -1246,4 +1247,16 @@ export const getServicosDoAluno = (alunoId: string) =>
   resolver<ItemDoAluno[]>({
     endpoint: `/alunos/${alunoId}/servicos`,
     mock: () => mock.servicosContratados.filter((v) => v.alunoId === alunoId),
+  });
+
+/** A recepção conferiu o cadastro que veio pelo convite. */
+export const marcarConferido = (alunoId: string) =>
+  resolver<Aluno>({
+    endpoint: `/alunos/${alunoId}/conferido`,
+    method: "POST",
+    mock: () => {
+      const aluno = porId(mock.alunos, alunoId, "alunos");
+      aluno.conferir = false;
+      return aluno;
+    },
   });

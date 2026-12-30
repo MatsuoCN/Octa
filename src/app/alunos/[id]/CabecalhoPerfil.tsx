@@ -9,6 +9,7 @@ import { IdadeAluno } from "@/components/IdadeAluno";
 import type { ModalidadeResumida } from "@/lib/alunos";
 import { cpfMascarado, generoExibido, linkWhatsApp } from "@/lib/perfilAluno";
 import type { Aluno } from "@/types";
+import { Conferir } from "./Conferir";
 import { CadastroCompleto } from "./cadastro/CadastroCompleto";
 
 interface CabecalhoPerfilProps {
@@ -28,6 +29,7 @@ export function CabecalhoPerfil({ aluno, modalidades }: CabecalhoPerfilProps) {
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <h1 className="font-display text-2xl font-bold tracking-tight text-balance">{aluno.nome}</h1>
             <EtiquetaStatus status={aluno.status} />
+            {aluno.conferir && <Conferir alunoId={aluno.id} />}
           </div>
           <p className="mt-1 flex flex-wrap gap-x-2 text-sm text-muted">
             <IdadeAluno dataNascimento={aluno.dataNascimento} />

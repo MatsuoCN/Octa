@@ -231,6 +231,8 @@ export interface NovoAluno {
   cpf: string;
   /** Obrigatório para menores de 18 anos. */
   responsavel?: { nome: string; telefone: string };
+  /** Só no cadastro pelo convite: escola do link, a conferir pela recepção. */
+  convite?: { escolaId: Id };
 }
 
 /* ---------- Acordo ---------- */

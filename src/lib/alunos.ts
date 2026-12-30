@@ -14,6 +14,7 @@ export interface LinhaAluno {
   cpf: string | null;
   status: StatusAluno;
   verificado: boolean;
+  conferir?: boolean;
   alunoDesde: string;
   valorEmAtraso: number;
   modalidades: ModalidadeResumida[];
@@ -84,6 +85,7 @@ export function montarLinhaAluno(aluno: Aluno, catalogos: Catalogos): LinhaAluno
     cpf: aluno.cpf,
     status: aluno.status,
     verificado: aluno.verificado,
+    conferir: aluno.conferir,
     alunoDesde: aluno.alunoDesde,
     valorEmAtraso: aluno.valorEmAtraso,
     modalidades: resolverModalidades(aluno.modalidadeIds, catalogos.modalidades),

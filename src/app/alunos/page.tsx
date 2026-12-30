@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { ErroAoCarregar } from "@/components/ui/Erro";
 import { Suspense } from "react";
-import { Send, UserPlus } from "lucide-react";
+import { UserPlus } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
-import { getAlunos, getContratos, getModalidades, getPlanos, getTurmas } from "@/lib/api";
+import { getAlunos, getContratos, getEscolaAtual, getModalidades, getPlanos, getTurmas } from "@/lib/api";
 import { contarAlunosAtivos, montarCatalogos, montarLinhasAlunos } from "@/lib/alunos";
 import type { Modalidade, Turma } from "@/types";
+import { Convidar } from "./Convidar";
 import { NovoAluno } from "./NovoAluno";
 import { SePuder } from "@/components/Permissao";
 import { AlunosComFiltros, type Opcao } from "./AlunosComFiltros";
@@ -91,22 +92,20 @@ function AcoesAlunos() {
     <>
       {/* Cadastrar e convidar: só quem pode cadastrar aluno (BASE-06). Para os outros, os botões somem. */}
       <SePuder acao="cadastrar_aluno">
-        {/* TODO: convite por link, em tarefa própria. */}
-        <button
-          type="button"
-          disabled
-          title="Em breve"
-          className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-line bg-surface px-4 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          <Send className="size-4" aria-hidden />
-          Convidar aluno
-        </button>
+        <Suspense fallback={null}>
+          <BotaoConvidar />
+        </Suspense>
         <Suspense fallback={<BotaoNovoAlunoCarregando />}>
           <BotaoNovoAluno />
         </Suspense>
       </SePuder>
     </>
   );
+}
+
+async function BotaoConvidar() {
+  const escola = await getEscolaAtual().catch(() => null);
+  return escola && <Convidar escolaId={escola.id} />;
 }
 
 /** Busca as modalidades para o formulário e entrega o botão já pronto. */

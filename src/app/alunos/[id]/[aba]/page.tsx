@@ -10,7 +10,6 @@ import { abaPeloSegmento } from "@/lib/perfilAluno";
 const EM_CONSTRUCAO: Record<string, string> = {
   comunicacao: "Histórico de mensagens e documentos do aluno (ALUNOS-14)",
   vendas: "Vendas avulsas do aluno (ALUNOS-14)",
-  contratos: "Contratos e histórico de versões (ALUNOS-09)",
   financeiro: "Parcelas, pagamentos e valores em atraso (ALUNOS-12)",
   servicos: "Serviços contratados pelo aluno (ALUNOS-14)",
 };

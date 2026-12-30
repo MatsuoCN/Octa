@@ -1,0 +1,75 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Suspense } from "react";
+import { BOTAO } from "@/components/ui/Botao";
+import { ErroAoCarregar } from "@/components/ui/Erro";
+import { Esqueleto } from "@/components/ui/Esqueleto";
+import { FORMAS } from "@/lib/financeiro";
+import { formatarData, formatarMoeda } from "@/lib/formatadores";
+import { buscarDadosDoAluno } from "../dadosAluno";
+
+export const metadata: Metadata = { title: "Contratos do aluno" };
+
+export default function ContratosPage({ params }: PageProps<"/alunos/[id]/contratos">) {
+  return (
+    <Suspense fallback={<Esqueleto />}>
+      <Conteudo params={params} />
+    </Suspense>
+  );
+}
+
+const STATUS = { ativo: "Ativo", trancado: "Trancado", encerrado: "Encerrado" };
+
+async function Conteudo({ params }: { params: PageProps<"/alunos/[id]/contratos">["params"] }) {
+  const { id } = await params;
+  const d = await buscarDadosDoAluno(id);
+  if (!d) return <ErroAoCarregar mensagem="Não foi possível carregar os contratos." />;
+  const nomePlano = (planoId: string) => d.planos.find((p) => p.id === planoId)?.nome ?? "Plano desativado";
+
+  if (d.contratos.length === 0) {
+    return (
+      <div className="flex flex-wrap items-center gap-3">
+        <p className="text-muted">Sem contrato.</p>
+        {d.podeEditar && (
+          <Link href={`/alunos/${id}/matricular`} className={BOTAO.primario}>
+            Matricular
+          </Link>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <ul className="flex flex-col gap-4">
+      {[...d.contratos].reverse().map((c) => (
+        <li key={c.id} className="rounded-xl border border-line bg-surface p-4">
+          <p className="flex flex-wrap items-center gap-2">
+            <span className="font-display text-lg font-bold">Contrato {c.numero}</span>
+            <span className={`rounded-full px-2 text-xs font-semibold ${c.status === "ativo" ? "bg-ok-soft text-ok" : "bg-surface-2 text-muted"}`}>
+              {STATUS[c.status]}
+            </span>
+          </p>
+          <p>
+            {nomePlano(c.planoId)} · {formatarMoeda(c.valorMensal)}/mês
+          </p>
+          <p className="text-sm text-muted">
+            {c.modalidadeIds.map((m) => d.modalidades.find((x) => x.id === m)?.nome).join(", ")} · vence dia {c.diaVencimento} ·{" "}
+            {FORMAS[c.formaPagamento]} · desde {formatarData(c.inicio)}
+            {c.fim && ` até ${formatarData(c.fim)}`}
+          </p>
+          <h3 className="mt-3 text-sm font-semibold">Histórico</h3>
+          <ol className="mt-1 border-l border-line pl-3 text-sm">
+            {[...c.versoes].reverse().map((v) => (
+              <li key={v.versao} className="py-1">
+                <span className="font-semibold">Versão {v.versao}</span> · {formatarData(v.data)} · {v.descricao}
+                <span className="block text-muted">
+                  {nomePlano(v.planoId)} · {formatarMoeda(v.valorMensal)}
+                </span>
+              </li>
+            ))}
+          </ol>
+        </li>
+      ))}
+    </ul>
+  );
+}

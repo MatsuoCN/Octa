@@ -24,3 +24,25 @@ export function totaisPorSituacao(parcelas: Parcela[]) {
     return { situacao, quantidade: lista.length, valor: somar(lista) };
   });
 }
+
+/** Números de um mês (AAAA-MM). "Carteira" = tudo que ainda não foi pago nem cancelado, mais o pago. */
+export function resumoDoMes(parcelas: Parcela[], mes: string) {
+  const validas = parcelas.filter((p) => p.situacao !== "cancelada");
+  const doMes = validas.filter((p) => p.vencimento.startsWith(mes));
+  const recebidas = validas.filter((p) => p.situacao === "paga" && p.pagaEm?.startsWith(mes));
+  const atrasadas = validas.filter((p) => p.situacao === "atrasada" && p.vencimento.slice(0, 7) <= mes);
+  const carteira = somar(validas.filter((p) => p.vencimento.slice(0, 7) <= mes));
+  const previsto = somar(doMes);
+  return {
+    recebido: somar(recebidas),
+    previsto,
+    aReceber: somar(doMes.filter((p) => p.situacao === "a_vencer")),
+    atrasado: somar(atrasadas),
+    percentualRecebido: previsto ? Math.round((somar(recebidas) / previsto) * 100) : 0,
+    percentualAtraso: carteira ? Math.round((somar(atrasadas) / carteira) * 1000) / 10 : 0,
+    porForma: (Object.keys(FORMAS) as FormaPagamento[]).map((forma) => ({
+      forma,
+      valor: somar(recebidas.filter((p) => p.formaPagamento === forma)),
+    })),
+  };
+}

@@ -1150,3 +1150,73 @@ export const desfazerTroca = (contratoId: string) =>
       return null;
     },
   });
+
+/* ======================================================================
+ * Trancar, reativar e encerrar
+ * ==================================================================== */
+
+export type AcaoContrato =
+  | { tipo: "trancar"; motivo: string; inicio: string; fim: string }
+  | { tipo: "reativar" }
+  | { tipo: "encerrar"; motivo: string };
+
+/** Parcelas canceladas pelo trancamento, para voltarem na reativação. */
+const canceladasNoTrancamento = new Map<string, string[]>();
+
+export const mudarContrato = (alunoId: string, acao: AcaoContrato) =>
+  resolver<Contrato>({
+    endpoint: `/alunos/${alunoId}/contrato/${acao.tipo}`,
+    method: "POST",
+    body: acao,
+    mock: () => {
+      const contrato = contratoVigente(alunoId);
+      const aluno = porId(mock.alunos, alunoId, "alunos");
+      const hoje = mock.DATA_REFERENCIA;
+      const erro = (m: string) => new ApiError(m, 422, "/contratos");
+      const futuras = mock.parcelas.filter((p) => p.contratoId === contrato.id && p.situacao === "a_vencer");
+      const registrar = (descricao: string) =>
+        contrato.versoes.push({
+          versao: contrato.versoes.length + 1,
+          data: hoje,
+          descricao,
+          planoId: contrato.planoId,
+          valorMensal: contrato.valorMensal,
+        });
+
+      if (acao.tipo === "trancar") {
+        if (contrato.status !== "ativo") throw erro("O contrato não está ativo.");
+        if (!acao.motivo.trim()) throw erro("Informe o motivo.");
+        if (!acao.inicio || !acao.fim || acao.fim < acao.inicio) throw erro("Confira as datas.");
+        const noPeriodo = futuras.filter((p) => p.vencimento >= acao.inicio && p.vencimento <= acao.fim);
+        for (const p of noPeriodo) p.situacao = "cancelada";
+        canceladasNoTrancamento.set(contrato.id, noPeriodo.map((p) => p.id));
+        contrato.status = "trancado";
+        aluno.status = "trancado";
+        aluno.trancamento = { inicio: acao.inicio, fim: acao.fim };
+        registrar(`Trancado: ${acao.motivo.trim()}`);
+      } else if (acao.tipo === "reativar") {
+        if (contrato.status !== "trancado") throw erro("O contrato não está trancado.");
+        const voltam = canceladasNoTrancamento.get(contrato.id) ?? [];
+        for (const p of mock.parcelas) if (voltam.includes(p.id) && p.vencimento >= hoje) p.situacao = "a_vencer";
+        contrato.status = "ativo";
+        aluno.status = aluno.valorEmAtraso > 0 ? "atraso" : "em_dia";
+        aluno.trancamento = undefined;
+        registrar("Reativado");
+      } else {
+        if (!acao.motivo) throw erro("Escolha o motivo.");
+        for (const p of futuras) p.situacao = "cancelada";
+        for (const t of mock.turmas) if (aluno.turmaIds.includes(t.id)) t.ocupacao = Math.max(0, t.ocupacao - 1);
+        contrato.status = "encerrado";
+        contrato.fim = hoje;
+        Object.assign(aluno, {
+          status: "inativo",
+          turmaIds: [],
+          contratoAtivoId: null,
+          trancamento: undefined,
+          encerramento: { motivo: acao.motivo, data: hoje },
+        });
+        registrar(`Encerrado: ${acao.motivo}`);
+      }
+      return contrato;
+    },
+  });

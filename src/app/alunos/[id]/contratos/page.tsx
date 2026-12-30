@@ -4,11 +4,12 @@ import { Suspense } from "react";
 import { BOTAO } from "@/components/ui/Botao";
 import { ErroAoCarregar } from "@/components/ui/Erro";
 import { Esqueleto } from "@/components/ui/Esqueleto";
-import { getModalidades } from "@/lib/api";
+import { getModalidades, getMotivosEncerramento } from "@/lib/api";
 import { diasAte, vencimentos } from "@/lib/contratos";
 import { FORMAS } from "@/lib/financeiro";
 import { formatarData, formatarMoeda } from "@/lib/formatadores";
 import { buscarDadosDoAluno } from "../dadosAluno";
+import { SituacaoContrato } from "./SituacaoContrato";
 import { TrocarPlano } from "./TrocarPlano";
 
 export const metadata: Metadata = { title: "Contratos do aluno" };
@@ -42,6 +43,8 @@ async function Conteudo({ params }: { params: PageProps<"/alunos/[id]/contratos"
     );
   }
 
+  const atual = d.contratos.find((c) => c.status !== "encerrado");
+  const motivos = await getMotivosEncerramento().catch(() => []);
   const vigente = d.contratos.find((c) => c.status === "ativo");
   const proxima = d.parcelas
     .filter((x) => x.contratoId === vigente?.id && x.situacao === "a_vencer")
@@ -62,6 +65,7 @@ async function Conteudo({ params }: { params: PageProps<"/alunos/[id]/contratos"
           modalidades={ativas.map((m) => ({ id: m.id, nome: m.nome }))}
         />
       )}
+      {atual && d.podeEditar && <SituacaoContrato alunoId={id} trancado={atual.status === "trancado"} motivos={motivos} hoje={d.hoje} />}
     <ul className="flex flex-col gap-4">
       {[...d.contratos].reverse().map((c) => (
         <li key={c.id} className="rounded-xl border border-line bg-surface p-4">

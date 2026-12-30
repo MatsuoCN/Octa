@@ -1220,3 +1220,17 @@ export const mudarContrato = (alunoId: string, acao: AcaoContrato) =>
       return contrato;
     },
   });
+
+/** Crédito que a escola concede ao aluno (ALUNOS-12). */
+export const concederCredito = (alunoId: string, valor: number) =>
+  resolver<Aluno>({
+    endpoint: `/alunos/${alunoId}/creditos`,
+    method: "POST",
+    body: { valor },
+    mock: () => {
+      if (!(valor > 0)) throw new ApiError("Informe um valor maior que zero.", 422, "/creditos");
+      const aluno = porId(mock.alunos, alunoId, "alunos");
+      aluno.creditos = Math.round((aluno.creditos + valor) * 100) / 100;
+      return aluno;
+    },
+  });

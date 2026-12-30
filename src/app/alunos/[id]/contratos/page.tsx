@@ -54,7 +54,7 @@ async function Conteudo({ params }: { params: PageProps<"/alunos/[id]/contratos"
 
   return (
     <div className="flex flex-col gap-4">
-      {vigente && d.podeEditar && (
+      {vigente && d.podeTrocarPlano && (
         <TrocarPlano
           alunoId={id}
           valorAtual={vigente.valorMensal}

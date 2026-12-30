@@ -17,6 +17,7 @@ import * as mock from "@/lib/mockData";
 import { CADASTROS, type ItemCadastro } from "@/lib/cadastros";
 import { diasAte, MENSALIDADES, proporcional, vencimentos } from "@/lib/contratos";
 import { diaDaSemanaDaData } from "@/lib/horarioEscola";
+import { definirPermissao, type Acao } from "@/lib/permissoes";
 import type {
   Aluno,
   AtualizacaoAluno,
@@ -50,6 +51,7 @@ import type {
   FormaPagamento,
   FechamentoCaixa,
   ItemDoAluno,
+  PerfilAcesso,
 } from "@/types";
 
 /* ======================================================================
@@ -1360,6 +1362,18 @@ export const salvarTemplate = (id: string, texto: string) =>
     body: { texto },
     mock: () => {
       porId(mock.templates, id, "templates").texto = texto;
+      return null;
+    },
+  });
+
+/** Muda a matriz de permissões (ADMIN-09). */
+export const salvarPermissao = (perfil: PerfilAcesso, acao: Acao, permitido: boolean) =>
+  resolver<null>({
+    endpoint: `/permissoes/${perfil}/${acao}`,
+    method: "PUT",
+    body: { permitido },
+    mock: () => {
+      definirPermissao(perfil, acao, permitido);
       return null;
     },
   });

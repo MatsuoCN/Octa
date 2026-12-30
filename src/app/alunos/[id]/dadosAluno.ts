@@ -24,6 +24,7 @@ export async function buscarDadosDoAluno(id: string) {
       turmas,
       hoje,
       podeEditar: pode(perfil, "editar_aluno"),
+      podeTrocarPlano: pode(perfil, "trocar_plano"),
       podePagar: pode(perfil, "lancar_pagamento"),
       podeCobrar: pode(perfil, "cobrar_aluno"),
     };

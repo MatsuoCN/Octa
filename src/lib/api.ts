@@ -467,6 +467,52 @@ export const getTurmas = (filtro: FiltroTurmas = {}) =>
 export const getTurma = (id: string) =>
   resolver<Turma>({ endpoint: `/turmas/${id}`, mock: () => porId(mock.turmas, id, "turmas") });
 
+/** Coloca o aluno na turma. Turma lotada devolve 409. */
+export const matricularNaTurma = (turmaId: string, alunoId: string) =>
+  resolver<Turma>({
+    endpoint: `/turmas/${turmaId}/alunos`,
+    method: "POST",
+    body: { alunoId },
+    mock: () => {
+      const turma = porId(mock.turmas, turmaId, "turmas");
+      const aluno = porId(mock.alunos, alunoId, "alunos");
+      if (aluno.turmaIds.includes(turmaId)) return turma;
+      if (turma.ocupacao >= turma.capacidade) throw new ApiError("Turma lotada.", 409, `/turmas/${turmaId}`);
+      aluno.turmaIds.push(turmaId);
+      turma.ocupacao += 1;
+      turma.listaEspera = turma.listaEspera?.filter((id) => id !== alunoId);
+      return turma;
+    },
+  });
+
+export const removerDaTurma = (turmaId: string, alunoId: string) =>
+  resolver<Turma>({
+    endpoint: `/turmas/${turmaId}/alunos/${alunoId}`,
+    method: "DELETE",
+    mock: () => {
+      const turma = porId(mock.turmas, turmaId, "turmas");
+      const aluno = porId(mock.alunos, alunoId, "alunos");
+      if (aluno.turmaIds.includes(turmaId)) {
+        aluno.turmaIds = aluno.turmaIds.filter((id) => id !== turmaId);
+        turma.ocupacao = Math.max(0, turma.ocupacao - 1);
+      }
+      turma.listaEspera = turma.listaEspera?.filter((id) => id !== alunoId);
+      return turma;
+    },
+  });
+
+export const entrarNaListaDeEspera = (turmaId: string, alunoId: string) =>
+  resolver<Turma>({
+    endpoint: `/turmas/${turmaId}/espera`,
+    method: "POST",
+    body: { alunoId },
+    mock: () => {
+      const turma = porId(mock.turmas, turmaId, "turmas");
+      turma.listaEspera = [...new Set([...(turma.listaEspera ?? []), alunoId])];
+      return turma;
+    },
+  });
+
 /* ======================================================================
  * Chamadas
  * ==================================================================== */

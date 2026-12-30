@@ -92,6 +92,8 @@ export interface Turma {
   ocupacao: number;
   instrutorId: Id;
   sala: string;
+  /** Alunos esperando uma vaga (TURMAS-04). */
+  listaEspera?: Id[];
 }
 
 /**

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { DoorOpen, User } from "lucide-react";
 import {
-  caminhoChamada,
+  caminhoTurma,
   estaLotada,
   percentualOcupacao,
   type CardTurma,
@@ -64,8 +64,8 @@ export function CardTurmaGrade({ turma }: { turma: CardTurma }) {
 
   return (
     <Link
-      href={caminhoChamada(turma.id)}
-      aria-label={`${turma.modalidadeNome}, ${turma.horario} às ${turma.horarioFim}, ${turma.instrutorNome}, ${turma.sala}, ${turma.ocupacao} de ${turma.capacidade} vagas ocupadas${lotada ? ", lotada" : ""}. Abrir chamada.`}
+      href={caminhoTurma(turma.id)}
+      aria-label={`${turma.modalidadeNome}, ${turma.horario} às ${turma.horarioFim}, ${turma.instrutorNome}, ${turma.sala}, ${turma.ocupacao} de ${turma.capacidade} vagas ocupadas${lotada ? ", lotada" : ""}. Abrir a turma.`}
       className="flex min-h-11 flex-col gap-1.5 rounded-lg border border-l-4 p-2.5 transition-colors hover:bg-surface-2"
       style={{
         borderColor: `color-mix(in srgb, ${turma.modalidadeCor} 35%, transparent)`,

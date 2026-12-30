@@ -1312,3 +1312,21 @@ export const alternarCadastro = (nome: string, id: string) =>
       return item;
     },
   });
+
+/* ---------- Métodos de pagamento (ADMIN-06) ---------- */
+
+export const getFormasAceitas = () =>
+  resolver<Record<FormaPagamento, boolean>>({ endpoint: "/formas-pagamento", mock: () => ({ ...mock.formasAceitas }) });
+
+export const salvarFormaAceita = (forma: FormaPagamento, aceita: boolean) =>
+  resolver<null>({
+    endpoint: `/formas-pagamento/${forma}`,
+    method: "PUT",
+    body: { aceita },
+    mock: () => {
+      const outras = Object.entries(mock.formasAceitas).some(([f, ok]) => ok && f !== forma);
+      if (!aceita && !outras) throw new ApiError("A escola precisa aceitar pelo menos uma forma.", 409, "/formas-pagamento");
+      mock.formasAceitas[forma] = aceita;
+      return null;
+    },
+  });

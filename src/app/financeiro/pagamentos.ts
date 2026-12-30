@@ -1,10 +1,11 @@
-import { getAlunos, getDataDeReferencia, getParcelas } from "@/lib/api";
+import { getAlunos, getDataDeReferencia, getFormasAceitas, getParcelas } from "@/lib/api";
 import { formatarData, formatarMoeda } from "@/lib/formatadores";
 import type { FormaPagamento } from "@/types";
 
 /** Formas aceitas no lançamento manual. */
 export async function buscarFormasAceitas(): Promise<FormaPagamento[]> {
-  return ["pix", "dinheiro", "maquininha", "cartao_recorrente"];
+  const formas = await getFormasAceitas();
+  return (Object.keys(formas) as FormaPagamento[]).filter((f) => formas[f]);
 }
 
 /** Parcelas que podem receber pagamento: atrasadas e as que vencem neste mês. */

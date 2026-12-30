@@ -33,6 +33,7 @@ import type {
   Pagamento,
   FechamentoCaixa,
   ItemDoAluno,
+  FormaPagamento,
 } from "@/types";
 
 /** Data de referência dos mocks. Mantém os dados coerentes entre si (vencimentos, atrasos). */
@@ -587,3 +588,5 @@ export const servicosContratados: ItemDoAluno[] = [
 ];
 
 export const motivos = motivosEncerramento.map((nome, i) => ({ id: `mot-${i + 1}`, nome, ativo: true }));
+
+export const formasAceitas: Record<FormaPagamento, boolean> = { pix: true, cartao_recorrente: true, dinheiro: true, maquininha: true };

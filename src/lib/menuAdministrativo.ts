@@ -17,4 +17,5 @@ export const ITENS_ADMINISTRATIVO: ItemAdministrativo[] = [
   { href: "/administrativo/planos", titulo: "Contratos: planos", descricao: "Mensalidades, quantas modalidades cada uma permite e vigência." },
   { href: "/administrativo/salas", titulo: "Local", descricao: "Salas e tatames da escola." },
   { href: "/administrativo/motivos", titulo: "Motivos de encerramento", descricao: "Por que os alunos saem." },
+  { href: "/administrativo/pagamentos", titulo: "Métodos de pagamento", descricao: "PIX, cartão recorrente, dinheiro e maquininha." },
 ];

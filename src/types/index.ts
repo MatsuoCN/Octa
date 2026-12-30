@@ -31,6 +31,8 @@ export interface Usuario {
   email: string;
   perfil: PerfilAcesso;
   escolaId: Id;
+  /** Quem administra mais de uma unidade. */
+  escolaIds?: Id[];
   ativo?: boolean;
   /** Convidado e ainda não entrou. */
   convite?: boolean;
@@ -100,6 +102,8 @@ export type DiaSemana = 0 | 1 | 2 | 3 | 4 | 5;
 
 export interface Turma {
   id: Id;
+  /** Sem valor, é da escola padrão do mock. */
+  escolaId?: Id;
   modalidadeId: Id;
   diaSemana: DiaSemana;
   horario: string; // "19:00"

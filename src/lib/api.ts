@@ -13,6 +13,7 @@
  * Quando um endpoint do backend ficar pronto antes dos outros, dá para ligá-lo sozinho
  * passando `fonte: "api"` na chamada, sem mudar a variável global.
  */
+import { cookies } from "next/headers";
 import * as mock from "@/lib/mockData";
 import { CADASTROS, type ItemCadastro } from "@/lib/cadastros";
 import { diasAte, MENSALIDADES, proporcional, vencimentos } from "@/lib/contratos";
@@ -119,6 +120,8 @@ export async function resolver<T>(opts: ResolverOptions<T>): Promise<T> {
   return fonte === "mock" ? resolverMock(opts) : resolverApi(opts);
 }
 
+export const COOKIE_ESCOLA = "octa-escola";
+
 async function resolverMock<T>({ mock: valor, endpoint }: ResolverOptions<T>): Promise<T> {
   if (MOCK_DELAY_MS > 0) {
     await new Promise((r) => setTimeout(r, MOCK_DELAY_MS));
@@ -126,6 +129,9 @@ async function resolverMock<T>({ mock: valor, endpoint }: ResolverOptions<T>): P
   if (MOCK_ERROR) {
     throw new ApiError("Erro simulado: não foi possível falar com o servidor. Tente de novo.", 500, endpoint);
   }
+  // A escola escolhida fica num cookie. A leitura do mock vem logo em seguida, sem await no meio.
+  const escola = (await cookies()).get(COOKIE_ESCOLA)?.value;
+  mock.usarEscola(escola ?? mock.ESCOLA_PADRAO);
   const dado = typeof valor === "function" ? (valor as () => T)() : valor;
   return structuredClone(dado);
 }
@@ -474,7 +480,7 @@ export const getTurmas = (filtro: FiltroTurmas = {}) =>
       // Turma de modalidade desativada na escola some da grade e do Início (ADMIN-04).
       const desativadas = modalidadesDesativadasNoMock();
       return mock.turmas
-        .filter((t) => !t.inativa)
+        .filter((t) => !t.inativa && (t.escolaId ?? mock.ESCOLA_PADRAO) === mock.escolaAtualId)
         .filter(
           (t) =>
             !desativadas.has(t.modalidadeId) &&
@@ -499,7 +505,7 @@ export const salvarTurma = (dados: Omit<Turma, "id" | "ocupacao" | "listaEspera"
     body: dados,
     mock: () => {
       if (dados.id) return Object.assign(porId(mock.turmas, dados.id, "turmas"), dados);
-      const turma: Turma = { ...dados, id: `tur-${Date.now().toString(36)}`, ocupacao: 0 };
+      const turma: Turma = { ...dados, id: `tur-${Date.now().toString(36)}`, ocupacao: 0, escolaId: mock.escolaAtualId };
       mock.turmas.push(turma);
       return turma;
     },
@@ -709,6 +715,7 @@ export const getParcelas = (filtro: FiltroParcelas = {}) =>
       mock.parcelas
         .filter(
           (p) =>
+            daEscolaAtual(p.alunoId) &&
             (!filtro.alunoId || p.alunoId === filtro.alunoId) &&
             (!filtro.situacao || p.situacao === filtro.situacao) &&
             (!filtro.de || p.vencimento >= filtro.de) &&
@@ -721,10 +728,16 @@ export const getParcelas = (filtro: FiltroParcelas = {}) =>
 export const getDataDeReferencia = () =>
   resolver<string>({ endpoint: "/financeiro/hoje", mock: mock.DATA_REFERENCIA });
 
+function daEscolaAtual(alunoId: string | null): boolean {
+  return !alunoId || (mock.alunos.find((a) => a.id === alunoId)?.escolaIds.includes(mock.escolaAtualId) ?? false);
+}
+
 /** Caixa do dia: os lançamentos de base mais os pagamentos lançados no Octa. */
 function caixaComPagamentos(): Caixa {
   const caixa = structuredClone(mock.caixaDoDia);
-  for (const p of mock.pagamentos.filter((x) => x.data === caixa.data)) {
+  // Os lançamentos de base do mock são da escola padrão.
+  if (mock.escolaAtualId !== mock.ESCOLA_PADRAO) caixa.lancamentos = [];
+  for (const p of mock.pagamentos.filter((x) => x.data === caixa.data && daEscolaAtual(x.alunoId))) {
     let linha = caixa.lancamentos.find((l) => l.formaPagamento === p.formaPagamento);
     if (!linha) {
       linha = { formaPagamento: p.formaPagamento, quantidade: 0, valor: 0, baixaAutomatica: p.formaPagamento === "pix" || p.formaPagamento === "cartao_recorrente" };
@@ -739,6 +752,11 @@ function caixaComPagamentos(): Caixa {
 export const getCaixaDoDia = () => resolver<Caixa>({ endpoint: "/caixa/hoje", mock: caixaComPagamentos });
 
 export const getPagamentos = () => resolver<Pagamento[]>({ endpoint: "/pagamentos", mock: () => [...mock.pagamentos].reverse() });
+
+/** Turmas da escola escolhida. */
+function turmasDaEscola() {
+  return mock.turmas.filter((t) => (t.escolaId ?? mock.ESCOLA_PADRAO) === mock.escolaAtualId);
+}
 
 /** Recalcula o atraso do aluno depois de mexer nas parcelas dele. */
 function atualizarSituacaoDoAluno(alunoId: string) {
@@ -854,10 +872,33 @@ export const getIndicadoresInicio = (data: string) =>
     mock: () => {
       criarChamadasDeExemplo(data);
       const dia = diaDaSemanaDaData(data);
+      const daEscola = mock.alunos.filter((a) => a.escolaIds.includes(mock.escolaAtualId));
+      const atrasados = daEscola.filter((a) => a.valorEmAtraso > 0);
+      const atraso = {
+        valorEmAtraso: atrasados.reduce((soma, a) => soma + a.valorEmAtraso, 0),
+        alunosEmAtraso: atrasados.length,
+      };
+      const base =
+        mock.escolaAtualId === mock.ESCOLA_PADRAO
+          ? mock.indicadoresInicio
+          : {
+              ...mock.indicadoresInicio,
+              matriculasAtivas: daEscola.filter((a) => a.status === "em_dia" || a.status === "atraso").length,
+              novasMatriculasMes: 0,
+              trancadas: daEscola.filter((a) => a.status === "trancado").length,
+              recebidoMes: 0,
+              previstoMes: 0,
+              leadsNovos: 0,
+            };
       return {
-        ...mock.indicadoresInicio,
-        presencaHoje: mock.chamadas.filter((c) => c.data === data).reduce((soma, c) => soma + c.presentes, 0),
-        capacidadeHoje: mock.turmas.filter((t) => t.diaSemana === dia).reduce((soma, t) => soma + t.ocupacao, 0),
+        ...base,
+        ...atraso,
+        presencaHoje: mock.chamadas
+          .filter((c) => c.data === data && turmasDaEscola().some((t) => t.id === c.turmaId))
+          .reduce((soma, c) => soma + c.presentes, 0),
+        capacidadeHoje: turmasDaEscola()
+          .filter((t) => t.diaSemana === dia)
+          .reduce((soma, t) => soma + t.ocupacao, 0),
       };
     },
   });

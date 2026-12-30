@@ -53,10 +53,15 @@ export const escolas: Escola[] = [
   { id: "esc-joao-pessoa", nome: "Pa-Kua João Pessoa", cidade: "João Pessoa", uf: "PB", federacaoId: "fed-br" },
 ];
 
-export const escolaAtualId = "esc-montese";
+export const ESCOLA_PADRAO = "esc-montese";
+export let escolaAtualId: string = ESCOLA_PADRAO;
+/** Só o api.ts chama, logo antes de ler o mock (BASE-07). */
+export function usarEscola(id: string) {
+  escolaAtualId = escolas.some((e) => e.id === id) ? id : ESCOLA_PADRAO;
+}
 
 export const usuarios: Usuario[] = [
-  { id: "usr-rafael", nome: "Rafael Lima", email: "rafael@pakua-montese.com.br", perfil: "dono", escolaId: "esc-montese" },
+  { id: "usr-rafael", escolaIds: ["esc-montese", "esc-meireles"], nome: "Rafael Lima", email: "rafael@pakua-montese.com.br", perfil: "dono", escolaId: "esc-montese" },
   { id: "usr-julia", nome: "Júlia Prado", email: "julia@pakua-montese.com.br", perfil: "instrutor", escolaId: "esc-montese" },
   { id: "usr-gestor", nome: "Marcos Vidal", email: "marcos@pakua-montese.com.br", perfil: "gestor", escolaId: "esc-montese" },
   { id: "usr-recepcao", nome: "Lívia Torres", email: "recepcao@pakua-montese.com.br", perfil: "recepcao", escolaId: "esc-montese" },

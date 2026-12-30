@@ -1,11 +1,11 @@
-import { ChevronsUpDown } from "lucide-react";
-import { getEscolaAtual } from "@/lib/api";
+import { SeletorEscola } from "@/components/SeletorEscola";
+import { getEscolaAtual, getEscolas, getUsuarioAtual } from "@/lib/api";
 import { rotuloDoPerfil } from "@/lib/login";
 import { buscarUsuarioExibido } from "@/lib/usuarioAtual";
 
 /** Escola e usuário logados, exibidos no topo da sidebar. */
 export async function EscolaAtual() {
-  const dados = await Promise.all([getEscolaAtual(), buscarUsuarioExibido()]).catch(() => null);
+  const dados = await Promise.all([getEscolaAtual(), buscarUsuarioExibido(), getUsuarioAtual(), getEscolas()]).catch(() => null);
 
   if (!dados) {
     return (
@@ -15,23 +15,30 @@ export async function EscolaAtual() {
     );
   }
 
-  const [escola, usuario] = dados;
+  const [escola, usuario, cadastro, todas] = dados;
   const perfil = rotuloDoPerfil(usuario.perfil);
+  const minhas = todas.filter((e) => cadastro.escolaIds?.includes(e.id));
+  if (minhas.length > 1) {
+    return (
+      <div title={`${usuario.nome} · ${perfil}`}>
+        <SeletorEscola atual={escola.id} escolas={minhas.map(({ id, nome }) => ({ id, nome }))} />
+        <p className="mt-1 px-1 text-xs text-side-muted">
+          {perfil} · {usuario.nome.split(" ")[0]}
+        </p>
+      </div>
+    );
+  }
   return (
-    <button
-      type="button"
-      className="flex w-full items-center justify-between gap-2 rounded-lg border border-side-line bg-side-hover px-3 py-2 text-left"
+    <div
+      className="rounded-lg border border-side-line bg-side-hover px-3 py-2"
       title={`${usuario.nome} · ${perfil} · ${escola.cidade}/${escola.uf}`}
     >
-      <span className="min-w-0">
-        <span className="block truncate text-sm font-semibold text-side-ink">{escola.nome}</span>
-        <span className="mt-0.5 flex items-center gap-1.5 text-xs text-side-muted">
-          <span className="rounded bg-side-line px-1.5 py-px font-semibold text-side-ink">{perfil}</span>
-          <span className="truncate">{usuario.nome.split(" ")[0]}</span>
-        </span>
+      <span className="block truncate text-sm font-semibold text-side-ink">{escola.nome}</span>
+      <span className="mt-0.5 flex items-center gap-1.5 text-xs text-side-muted">
+        <span className="rounded bg-side-line px-1.5 py-px font-semibold text-side-ink">{perfil}</span>
+        <span className="truncate">{usuario.nome.split(" ")[0]}</span>
       </span>
-      <ChevronsUpDown className="size-4 shrink-0 text-side-muted" aria-hidden />
-    </button>
+    </div>
   );
 }
 

@@ -7,7 +7,7 @@ import { SePuder } from "@/components/Permissao";
 import { getInstrutores, getModalidades, getTurmas } from "@/lib/api";
 import { montarGradeSemanal } from "@/lib/turmas";
 import { pluralizar } from "@/lib/formatadores";
-import { GradeSemanal } from "./GradeSemanal";
+import { TurmasFiltradas } from "./TurmasFiltradas";
 
 export const metadata: Metadata = { title: "Turmas" };
 
@@ -36,7 +36,13 @@ export default function TurmasPage() {
 async function buscarDadosTurmas() {
   try {
     const [turmas, modalidades, instrutores] = await Promise.all([getTurmas(), getModalidades(), getInstrutores()]);
-    return { turmas, linhas: montarGradeSemanal(turmas, modalidades, instrutores) };
+    const ativas = new Set(modalidades.map((m) => m.id));
+    const visiveis = turmas.filter((t) => ativas.has(t.modalidadeId));
+    return {
+      turmas: visiveis,
+      linhas: montarGradeSemanal(visiveis, modalidades, instrutores),
+      modalidades: modalidades.map((m) => ({ nome: m.nome, cor: m.cor })),
+    };
   } catch {
     return null;
   }
@@ -50,7 +56,7 @@ async function ConteudoTurmas() {
   return (
     <>
       <p className="mt-4 text-sm text-muted">{pluralizar(dados.turmas.length, "turma na semana", "turmas na semana")}</p>
-      <GradeSemanal linhas={dados.linhas} />
+      <TurmasFiltradas linhas={dados.linhas} modalidades={dados.modalidades} />
     </>
   );
 }

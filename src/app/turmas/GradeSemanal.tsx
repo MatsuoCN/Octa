@@ -59,7 +59,7 @@ function LinhaHorario({ linha }: { linha: LinhaGrade }) {
   );
 }
 
-function CardTurmaGrade({ turma }: { turma: CardTurma }) {
+export function CardTurmaGrade({ turma }: { turma: CardTurma }) {
   const lotada = estaLotada(turma);
 
   return (

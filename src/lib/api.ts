@@ -697,6 +697,10 @@ export const getParcelas = (filtro: FiltroParcelas = {}) =>
         .sort((a, b) => a.vencimento.localeCompare(b.vencimento)),
   });
 
+/** "Hoje" do financeiro. No mock é a data de referência dos dados; no backend, a data do servidor. */
+export const getDataDeReferencia = () =>
+  resolver<string>({ endpoint: "/financeiro/hoje", mock: mock.DATA_REFERENCIA });
+
 export const getCaixaDoDia = () => resolver<Caixa>({ endpoint: "/caixa/hoje", mock: mock.caixaDoDia });
 
 export const getAulasPorInstrutor = (de?: string, ate?: string) =>

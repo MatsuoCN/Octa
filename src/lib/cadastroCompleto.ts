@@ -109,7 +109,7 @@ export function validarCadastroCompleto(campos: CamposCadastroCompleto, hoje: Da
   else if (campos.nome.trim().length < 3) erros.nome = "Nome muito curto.";
 
   if (!campos.telefone.trim()) erros.telefone = "Informe o WhatsApp.";
-  else if (!telefoneValido(campos.telefone)) erros.telefone = "Use DDD + número, ex.: (85) 98812-4471.";
+  else if (!telefoneValido(campos.telefone)) erros.telefone = "Use DDD + número, ex.: (85) 90000-0101.";
 
   if (campos.dataNascimento && !dataNascimentoValida(campos.dataNascimento, hoje)) erros.dataNascimento = "Data inválida.";
   if (!GENEROS.includes(campos.genero)) erros.genero = "Escolha uma opção.";

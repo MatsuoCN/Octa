@@ -191,7 +191,7 @@ function FormularioCadastro({ campos, erros, modalidades, salvando, onMudar, onS
         type="tel"
         inputMode="tel"
         autoComplete="tel-national"
-        placeholder="(85) 98812-4471"
+        placeholder="(85) 90000-0101"
         value={campos.telefone}
         onChange={(e) => mudar("telefone", formatarTelefoneDigitado)(e.target.value)}
         erro={erros.telefone}

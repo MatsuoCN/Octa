@@ -25,7 +25,7 @@ export function formatarMesAno(iso: string): string {
   return `${MESES_CURTOS[Number(m) - 1]}/${a}`;
 }
 
-/** "85988124471" ou "(85) 98812-4471" -> "(85) 98812-4471" */
+/** "85900000101" ou "(85) 90000-0101" -> "(85) 90000-0101" */
 export function formatarTelefone(telefone: string): string {
   const d = telefone.replace(/\D/g, "");
   if (d.length === 11) return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
@@ -46,7 +46,7 @@ export function calcularIdade(dataNascimento: string, hoje: Date = new Date()): 
   return idade;
 }
 
-/** "Ana Beatriz Costa" -> "AC" */
+/** "Alice Moraes Ribeiro" -> "AC" */
 export function iniciais(nome: string): string {
   const partes = nome.trim().split(/\s+/);
   if (partes.length === 1) return partes[0].slice(0, 2).toUpperCase();

@@ -86,7 +86,7 @@ export function validarCadastro(campos: CamposCadastro, hoje: Date = new Date())
   else if (campos.nome.trim().length < 3) erros.nome = "Nome muito curto.";
 
   if (!campos.telefone.trim()) erros.telefone = "Informe o WhatsApp.";
-  else if (!telefoneValido(campos.telefone)) erros.telefone = "Use DDD + número, ex.: (85) 98812-4471.";
+  else if (!telefoneValido(campos.telefone)) erros.telefone = "Use DDD + número, ex.: (85) 90000-0101.";
 
   if (campos.dataNascimento && !dataNascimentoValida(campos.dataNascimento, hoje)) {
     erros.dataNascimento = "Data inválida.";
@@ -130,7 +130,7 @@ export function montarNovoAluno(campos: CamposCadastro, hoje: Date = new Date())
 
 /* ---------- Máscaras enquanto digita ---------- */
 
-/** "8598812" -> "(85) 98812"; "85988124471" -> "(85) 98812-4471" */
+/** "8590000" -> "(85) 90000-"; "85900000101" -> "(85) 90000-0101" */
 export function formatarTelefoneDigitado(valor: string): string {
   const d = soDigitos(valor).slice(0, 11);
   if (d.length <= 2) return d.length ? `(${d}` : "";

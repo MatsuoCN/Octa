@@ -34,7 +34,7 @@ export function generoExibido(genero: Genero): string | null {
   return genero === "Não declarado" ? null : genero;
 }
 
-/** "(85) 98812-4471" -> "https://wa.me/5585988124471". Sem número válido, devolve null. */
+/** "(85) 90000-0101" -> "https://wa.me/5585900000101". Sem número válido, devolve null. */
 export function linkWhatsApp(telefone: string): string | null {
   const digitos = telefone.replace(/\D/g, "");
   if (digitos.length !== 10 && digitos.length !== 11) return null;
